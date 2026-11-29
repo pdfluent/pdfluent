@@ -9,6 +9,7 @@ name: Sources
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 jobs:
   sources:
@@ -26,3 +27,8 @@ jobs:
       # name -- and the next person adds it to SOURCES.md in good faith, because
       # nothing tells them it was taken out.
       - run: python3 scripts/ci/no_withdrawn_blobs.py
+      - name: The library review check rejects an empty class
+        run: python3 scripts/ci/test_pr_equivalence_class.py
+      - name: Library changes declare an equivalence class
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/ci/pr_equivalence_class.py --github-event "$GITHUB_EVENT_PATH"
