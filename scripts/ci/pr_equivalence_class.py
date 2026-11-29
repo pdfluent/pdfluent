@@ -28,6 +28,8 @@ def library_path(path):
         return False
     if parts[:2] == ("src-tauri", "src"):
         return parts[2] not in {"bin", "main.rs"}
+    if len(parts) >= 5 and parts[:2] == ("src-tauri", "crates") and parts[3] == "src":
+        return parts[4] not in {"bin", "main.rs"}
     return parts[0] == "src" and parts[1] in {"core", "lib", "platform"}
 
 

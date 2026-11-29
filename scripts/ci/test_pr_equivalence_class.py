@@ -87,6 +87,20 @@ class PullRequestEquivalenceTests(unittest.TestCase):
             allowed = result("## Equivalence class\nA")
             self.assertEqual(allowed.returncode, 0, allowed.stderr)
 
+    def test_embedded_native_crate_requires_a_class_for_production_code(self):
+        for path in (
+            "src-tauri/crates/macos-secure/src/lib.rs",
+            "src-tauri/crates/macos-secure/src/print.rs",
+        ):
+            with self.subTest(path=path):
+                denied = self.check("", [path])
+                self.assertEqual(denied.returncode, 1, denied.stderr)
+                self.assertIn("Equivalence class", denied.stderr)
+                allowed = self.check("## Equivalence class\nA", [path])
+                self.assertEqual(allowed.returncode, 0, allowed.stderr)
+        tests_only = self.check(None, ["src-tauri/crates/macos-secure/tests/bookmark_round_trip.rs"])
+        self.assertEqual(tests_only.returncode, 0, tests_only.stderr)
+
     def test_editor_shared_library_is_library_code(self):
         result = self.check("", ["src/lib/cache.ts"])
         self.assertEqual(result.returncode, 1, result.stderr)
