@@ -2195,6 +2195,33 @@ fn extract_pages_to_file(
     state.with_document(|doc| doc.extract_pages_to_file(&page_indices, &output_path))
 }
 
+/// Organize > Export selection (#1143): open the native save panel here and
+/// extract the selected pages to exactly the path the user picked. Like
+/// `save_pdf_as_dialog`, the path never comes from the webview, so the
+/// dialog policy (absolute, no traversal, no symlink/dot-file, `.pdf`) applies
+/// instead of the safe-roots policy that `extract_pages_to_file` keeps for
+/// webview-supplied paths. `None` when the panel is cancelled.
+#[tauri::command]
+// async so the blocking native save panel runs on a worker thread, never the
+// main thread (which would deadlock — see pick_pdf_dialog).
+async fn extract_pages_to_file_dialog(
+    state: State<'_, AppState>,
+    app: tauri::AppHandle,
+    page_indices: Vec<u32>,
+) -> Result<Option<String>, String> {
+    let selected = match e2e_dialog_answer() {
+        Some(answer) => answer,
+        None => app.dialog().file().add_filter("PDF", &["pdf"]).blocking_save_file(),
+    };
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let raw_path = dialog_path_to_string(selected)?;
+    let output_path = security::validate_dialog_output_path(&raw_path, &["pdf"])?;
+    state.with_document(|doc| doc.extract_pages_to_file(&page_indices, &output_path))?;
+    Ok(Some(output_path))
+}
+
 /// Split the current document into individual single-page PDFs in `output_dir`.
 /// Returns the list of created file paths.
 #[tauri::command]
@@ -4037,6 +4064,7 @@ pub fn run() {
             append_pdf,
             insert_pdf_at,
             extract_pages_to_file,
+            extract_pages_to_file_dialog,
             split_into_pages,
             split_pdf,
             rotate_pages,

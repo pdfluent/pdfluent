@@ -235,7 +235,61 @@ fn extension_lower(path: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ensure_safe_attachment_name, is_dangerous_extension};
+    use super::{
+        ensure_safe_attachment_name, is_dangerous_extension, safe_output_roots,
+        validate_dialog_output_path, validate_pdf_output_path,
+    };
+
+    /// A fresh directory outside every safe export root (Documents, Downloads,
+    /// Desktop, temp), like a project folder the user picks in a save dialog.
+    /// `None` when the build tree itself sits under a safe root.
+    fn dir_outside_safe_roots(name: &str) -> Option<std::path::PathBuf> {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+        let dir = base.join(format!("security-test-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).ok()?;
+        let canonical = std::fs::canonicalize(&dir).ok()?;
+        if safe_output_roots()
+            .iter()
+            .any(|root| canonical.starts_with(root))
+        {
+            let _ = std::fs::remove_dir_all(&dir);
+            return None;
+        }
+        Some(dir)
+    }
+
+    // #1143: Organize > Export selection to a folder the user picked in the
+    // save dialog. The dialog policy accepts it; a webview-supplied path to
+    // the same place is still refused, and traversal stays blocked.
+    #[test]
+    fn save_dialog_pick_outside_safe_roots_is_accepted_only_via_dialog_policy() {
+        let Some(dir) = dir_outside_safe_roots("export-selection") else {
+            eprintln!("skipped: build tree is under a safe export root");
+            return;
+        };
+        let target = dir.join("selection.pdf");
+        let raw = target.to_str().unwrap();
+
+        let accepted = validate_dialog_output_path(raw, &["pdf"]).expect("dialog pick accepted");
+        assert_eq!(
+            std::path::PathBuf::from(&accepted),
+            std::fs::canonicalize(&dir).unwrap().join("selection.pdf")
+        );
+
+        let refused = validate_pdf_output_path(raw, None).unwrap_err();
+        assert!(
+            refused.contains("outside the allowed export locations"),
+            "{refused}"
+        );
+
+        let traversal = format!("{}/../selection.pdf", dir.display());
+        assert!(validate_dialog_output_path(&traversal, &["pdf"]).is_err());
+        assert!(
+            validate_dialog_output_path(dir.join("x.exe").to_str().unwrap(), &["pdf"]).is_err()
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn blocks_executable_attachment_extensions() {

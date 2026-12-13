@@ -38,7 +38,7 @@ const isTauri = isTauriRuntime();
 
 export function OrganizeGrid({ thumbnails, pageCount, onPageMutation, onMarkDirty }: OrganizeGridProps) {
   const { t } = useTranslation();
-  const { push, update } = useTaskQueueContext();
+  const { push, update, dismiss } = useTaskQueueContext();
 
   // Multi-page selection state
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
@@ -309,16 +309,20 @@ export function OrganizeGrid({ thumbnails, pageCount, onPageMutation, onMarkDirt
   /** Export the selected pages to a new PDF file. Does not modify the current document. */
   async function handleExportSelection(): Promise<void> {
     if (!isTauri || selectedPages.size === 0 || isAssemblyBusy) return;
-    const { save } = await import('@tauri-apps/plugin-dialog');
-    const outputPath = await save({ filters: [{ name: 'PDF', extensions: ['pdf'] }] });
-    if (!outputPath) return;
     const indices = Array.from(selectedPages).sort((a, b) => a - b);
     setIsAssemblyBusy(true);
     const taskId = `export-selection-${Date.now()}`;
-    push({ id: taskId, label: t('organize.exportingPages', { count: indices.length }), progress: null, status: 'running' });
     try {
+      // Rust opens the save panel and writes to exactly the picked path (issue 1143):
+      // a webview-supplied path is held to the safe-roots policy and refused
+      // outside Documents/Downloads/Desktop.
       const { invokeCommand: invoke } = await import('../../lib/commandBridge');
-      await invoke('extract_pages_to_file', { pageIndices: indices, outputPath });
+      push({ id: taskId, label: t('organize.exportingPages', { count: indices.length }), progress: null, status: 'running' });
+      const outputPath = await invoke<string | null>('extract_pages_to_file_dialog', { pageIndices: indices });
+      if (!outputPath) {
+        dismiss(taskId);
+        return;
+      }
       update(taskId, { status: 'done', label: t('organize.selectionExported', { name: outputPath.split('/').pop() ?? outputPath }) });
       // Current document is unchanged — no dirty or page mutation
     } catch (err) {

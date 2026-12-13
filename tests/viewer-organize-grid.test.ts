@@ -171,7 +171,7 @@ describe('OrganizeGrid — rotate action', () => {
 describe('OrganizeGrid — task queue', () => {
   it('uses useTaskQueueContext', () => {
     expect(gridSource).toContain('useTaskQueueContext');
-    expect(gridSource).toContain('const { push, update } = useTaskQueueContext()');
+    expect(gridSource).toContain('const { push, update, dismiss } = useTaskQueueContext()');
   });
 
   it('pushes a running task on delete', () => {
