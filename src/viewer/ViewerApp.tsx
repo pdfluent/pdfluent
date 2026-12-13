@@ -84,6 +84,7 @@ import { TextInlineEditor, readInlineEditorText } from './components/TextInlineE
 import { TextEditFloatingPill } from './components/TextEditFloatingPill';
 import { FormOverlay } from './components/FormOverlay';
 import { FormBar } from './components/FormBar';
+import { formBarVisible, formInputActive } from './forms/formInputGate';
 import { ScriptConsentBar } from './components/ScriptConsentBar';
 import { XfaBanner, TextEditRejectionNotice, AppErrorToast } from './components/Notices';
 import { useFormScriptConsent } from './hooks/useFormScriptConsent';
@@ -1875,7 +1876,7 @@ export function ViewerApp() {
           {/* Calm, form-focused bar — replaces the old "active content"
               warning. Capability decisions (links) happen at point of use,
               not on open, so opening a form raises no alarm. */}
-          {pdfDoc && formModel.hasForm && !pdfDoc.xfaDetected && mode !== 'organize' && (
+          {pdfDoc && formModel.hasForm && !pdfDoc.xfaDetected && formBarVisible(mode, activeAnnotationTool) && (
             <FormBar
               fieldCount={formModel.fieldCount}
               highlight={highlightFields}
@@ -2017,7 +2018,7 @@ export function ViewerApp() {
                         {/* First-class AcroForm overlay: every page in the
                             render window, in normal read mode (no Form Mode),
                             unless an annotation tool has pointer priority. */}
-                        {formModel.hasForm && !pdfDoc?.xfaDetected && !activeAnnotationTool && (mode === 'read' || mode === 'forms') && (
+                        {formModel.hasForm && !pdfDoc?.xfaDetected && formInputActive(mode, activeAnnotationTool) && (
                           <FormOverlay
                             fields={formModel.model}
                             pageIndex={i}
