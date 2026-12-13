@@ -1229,6 +1229,15 @@ export function ViewerApp() {
   // Keyboard shortcuts
   // ---------------------------------------------------------------------------
 
+  // ⌘A selects the whole document; ⌘C after it copies every page (issue 4295).
+  const getDocumentText = useCallback(async (): Promise<string> => {
+    if (!pdfDoc || !engine) return '';
+    const result = await engine.query.extractAllText(pdfDoc);
+    if (!result.success) throw new Error(result.error.message);
+    // Pages are joined with a form feed; a clipboard wants blank lines.
+    return repairPdfTextArtifacts(result.value).replace(/\s*\f\s*/g, '\n\n');
+  }, [pdfDoc, engine]);
+
   const canvasContainerRef = useKeyboardShortcuts({
     pageCount,
     pageIndex,
@@ -1260,6 +1269,7 @@ export function ViewerApp() {
     handleNextComment,
     handlePrevComment,
     handleDeleteCurrentPage,
+    getDocumentText,
   });
 
   // A document opens fitted to the window and stays fitted through resizes

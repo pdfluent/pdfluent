@@ -44,6 +44,11 @@ interface UseKeyboardShortcutsProps {
   handleNextComment: () => void;
   handlePrevComment: () => void;
   handleDeleteCurrentPage?: () => void;
+  /**
+   * Text of every page (issue 4295). Only the current page has a text layer, so
+   * after ⌘A the DOM selection covers one page; ⌘C copies this instead.
+   */
+  getDocumentText?: () => Promise<string>;
 }
 
 /**
@@ -81,6 +86,7 @@ export function useKeyboardShortcuts({
   handleNextComment,
   handlePrevComment,
   handleDeleteCurrentPage,
+  getDocumentText,
 }: UseKeyboardShortcutsProps): React.RefObject<HTMLDivElement | null> {
 
   // Keep a ref to pageIndex to avoid stale closures in keyboard handlers
@@ -92,16 +98,36 @@ export function useKeyboardShortcuts({
     scrollToPage?.(next);
   }, [setPageIndex, scrollToPage]);
 
+  // Set by ⌘A: the DOM text it selected on the current page. While the
+  // selection is still exactly that, the whole document counts as selected.
+  const selectAllRef = useRef<string | null>(null);
+  const getDocumentTextRef = useRef(getDocumentText);
+  getDocumentTextRef.current = getDocumentText;
+
   // ⌘C / Ctrl+C copy handler — copies selected text to clipboard
   useEffect(() => {
     function handleCopy(e: KeyboardEvent): void {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'c') return;
-      const sel = window.getSelection()?.toString();
+      const sel = window.getSelection()?.toString() ?? '';
+      const getText = getDocumentTextRef.current;
+      if (selectAllRef.current !== null && selectAllRef.current === sel && getText) {
+        e.preventDefault();
+        void getText().then(text => navigator.clipboard.writeText(text)).catch((error: unknown) => {
+          console.warn('copying the document text failed', error);
+        });
+        return;
+      }
       if (!sel) return;
       void navigator.clipboard.writeText(sel);
     }
+    // Any pointer selection replaces a Select All.
+    function clearSelectAll(): void { selectAllRef.current = null; }
     window.addEventListener('keydown', handleCopy);
-    return () => { window.removeEventListener('keydown', handleCopy); };
+    window.addEventListener('mousedown', clearSelectAll);
+    return () => {
+      window.removeEventListener('keydown', handleCopy);
+      window.removeEventListener('mousedown', clearSelectAll);
+    };
   }, []);
 
   // Fullscreen keyboard shortcut — F11 or ⌘Shift+F / Ctrl+Shift+F
@@ -386,6 +412,9 @@ export function useKeyboardShortcuts({
       if (isTypingTarget(e.target)) return;
       if (editingTextTargetId) return;
       e.preventDefault();
+      // The whole document is selected even when this page shows no text.
+      selectAllRef.current = '';
+      window.getSelection()?.removeAllRanges();
       const layers = document.querySelectorAll('.pdf-text-layer');
       if (layers.length === 0) return;
       const allSpans = Array.from(layers).flatMap(l => Array.from(l.querySelectorAll('span')));
@@ -399,6 +428,7 @@ export function useKeyboardShortcuts({
       const sel = window.getSelection();
       sel?.removeAllRanges();
       sel?.addRange(range);
+      selectAllRef.current = sel?.toString() ?? '';
     }
     window.addEventListener('keydown', handleSelectAll);
     return () => { window.removeEventListener('keydown', handleSelectAll); };
