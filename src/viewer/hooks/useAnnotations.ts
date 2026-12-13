@@ -28,7 +28,7 @@ import type { RevisionSnapshot } from '../revisionSnapshot';
 import { compareSnapshots, formatSnapshotDiffMarkdown } from '../revisionCompare';
 import i18n from '../../i18n';
 import { reportCommandFailure } from '../../lib/commandBridge';
-import { markerTarget, newlyPlacedImage, pageImageAnnotations, pageImageId, parsePageImageId, type PageImageInfo } from '../pageImages';
+import { fetchPageImages, markerTarget, newlyPlacedImage, pageImageAnnotations, pageImageId, parsePageImageId, type PageImageInfo } from '../pageImages';
 import { runWhenIdle, whenFirstPainted } from '../performance/perfMarks';
 import { isMovableAnnotation, moveRect, nudgeForKey, toBackendRect, type PdfRect } from '../interaction/annotationGeometry';
 import { commitPlacement, type Placement, type PageSize } from '../v3/placement';
@@ -80,6 +80,8 @@ export function useAnnotations(
   const [pageImages, setPageImages] = useState<Annotation[]>([]);
   const pageIndexRef = useRef(pageIndex);
   pageIndexRef.current = pageIndex;
+  const pageCountRef = useRef(pageCount);
+  pageCountRef.current = pageCount;
   // Revision snapshots — list of captured review-state snapshots for comparison
   const [revisionSnapshots, setRevisionSnapshots] = useState<RevisionSnapshot[]>([]);
 
@@ -135,15 +137,15 @@ export function useAnnotations(
       setPageImages([]);
       return;
     }
-    try {
-      const { invokeCommand: invoke } = await import('../../lib/commandBridge');
-      const images = await invoke<PageImageInfo[]>('list_page_images', { pageIndex: page });
-      // A late answer for a page the user has left is not this page's.
-      if (pageIndexRef.current === page) setPageImages(pageImageAnnotations(page, images));
-    } catch (err) {
-      setPageImages([]);
-      if (err instanceof Error) reportCommandFailure('list_page_images', err);
-    }
+    const { invokeCommand: invoke, logToApp } = await import('../../lib/commandBridge');
+    const images = await fetchPageImages(
+      page,
+      () => pageCountRef.current,
+      (command, args) => invoke<PageImageInfo[]>(command, args),
+      (message) => { void logToApp(message); },
+    );
+    // A late answer for a page the user has left is not this page's.
+    if (pageIndexRef.current === page) setPageImages(images ? pageImageAnnotations(page, images) : []);
   }, [pdfDoc]);
 
   const allAnnotationsRef = useRef(allAnnotations);
