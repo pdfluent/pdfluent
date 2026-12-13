@@ -61,6 +61,8 @@ import type { ExportFormat } from './components/ExportDialog';
 import { sortBlocksForReading } from './text/textReadingOrder';
 import { pickPdfPath } from '../platform/native/fileDialogs';
 import { repairPdfTextArtifacts } from '../lib/textIntelligence';
+import { useDocumentTextSelection } from './hooks/useDocumentTextSelection';
+import { textSpansForPage } from './text/documentTextSelection';
 
 // Lazy-load dialogs and panels that are not shown on initial render
 const CommandPalette = lazy(() => import('./components/CommandPalette').then(m => ({ default: m.CommandPalette })));
@@ -99,6 +101,9 @@ import { downloadPdfBytesInBrowser } from './export/browserPdfDownload';
 import { getEditability } from './text/textEditability';
 import { printDocument } from './state/printFlow';
 import { releaseListener } from '../lib/releaseListener';
+
+/** Pages whose extracted text spans are kept for their text layers (issue 4296). */
+const TEXT_SPAN_CACHE_PAGES = 64;
 
 // Dev-only test hook — never present in production builds
 declare global {
@@ -1114,14 +1119,29 @@ export function ViewerApp() {
     }
   }, [mode, setMode, handleEditEntry]);
 
+  // Spans last extracted per page, so a page that stops being current keeps
+  // its text layer and the selection in it (issue 4296). An entry is good for the
+  // document and page revision it was extracted from.
+  const textSpanCacheRef = useRef(new Map<number, { docId: unknown; rev: unknown; spans: TextSpan[] }>());
+  const cachedTextSpans = (page: number): TextSpan[] | undefined => {
+    const entry = textSpanCacheRef.current.get(page);
+    if (!entry || !pdfDoc || entry.docId !== pdfDoc.id || entry.rev !== pageRevision(revision, page)) return undefined;
+    return entry.spans;
+  };
+  const [pageStackEl, setPageStackEl] = useState<HTMLDivElement | null>(null);
+  useDocumentTextSelection(pageStackEl, pdfDoc?.id);
+
   // ---------------------------------------------------------------------------
   // Fetch positioned text spans for the current page (enables text selection/copy).
   // ---------------------------------------------------------------------------
+  // Nothing here clears the selection: the scroll tracker moves pageIndex, and
+  // clearing it on every page change made it vanish on scroll (issue 4296).
   useEffect(() => {
-    setTextSpans([]);
-    window.getSelection()?.removeAllRanges();
+    const rev = pageRevision(revision, pageIndex);
+    setTextSpans(cachedTextSpans(pageIndex) ?? []);
     if (!pdfDoc || !engine) return;
     let cancelled = false;
+    const docId = pdfDoc.id;
     void engine.query.extractPageTextSpans(pdfDoc, pageIndex).then(result => {
       if (!cancelled && result.success) {
         result.value.forEach(s => {
@@ -1130,6 +1150,10 @@ export function ViewerApp() {
           if (s.text !== raw) s.rawText = raw;
         });
         setTextSpans(result.value);
+        const cache = textSpanCacheRef.current;
+        cache.delete(pageIndex);
+        cache.set(pageIndex, { docId, rev, spans: result.value });
+        if (cache.size > TEXT_SPAN_CACHE_PAGES) cache.delete(cache.keys().next().value!);
       }
     });
     return () => { cancelled = true; };
@@ -1907,7 +1931,7 @@ export function ViewerApp() {
           {pdfDoc && !docLoading && mode !== 'organize' && (
             // dir="ltr": the pages are the document's own geometry. A
             // right-to-left UI mirrors the chrome around them, never the pages.
-            <div className="v3-page-stack" dir="ltr" {...stateDataAttr(annotationInteractionState)}>
+            <div ref={setPageStackEl} className="v3-page-stack" dir="ltr" {...stateDataAttr(annotationInteractionState)}>
               {Array.from({ length: pageCount }, (_, i) => {
                 const pageW = pdfDoc.pages[i]?.size.width ?? 595;
                 const pageH = pdfDoc.pages[i]?.size.height ?? 842;
@@ -1929,7 +1953,7 @@ export function ViewerApp() {
                           document={pdfDoc}
                           pageIndex={i}
                           zoom={zoom}
-                          textSpans={isCurrentPage ? textSpans : []}
+                          textSpans={textSpansForPage(isCurrentPage, textSpans, cachedTextSpans(i))}
                           pageWidthPt={pageW}
                           pageHeightPt={pageH}
                           highlights={isCurrentPage ? activeHighlights : []}

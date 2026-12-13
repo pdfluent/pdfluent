@@ -44,6 +44,9 @@ interface TextLayerProps {
    * the words lets clicks through to the markers (pictures, stamps) below.
    */
   passThrough?: boolean;
+  /** Page this layer belongs to. Marks the layer so a selection can be kept
+   *  in document coordinates (documentTextSelection.ts). */
+  pageIndex?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,6 +119,7 @@ const TextSpanItem = memo(function TextSpanItem({
       ref={elementRef}
       key={idx}
       data-testid="text-span"
+      data-span-index={idx}
       style={{
         position: 'absolute',
         left: domX,
@@ -156,6 +160,7 @@ export const TextLayer = memo(function TextLayer({
   editingParagraphBounds,
   ttsHighlightSpanIndex = -1,
   passThrough = false,
+  pageIndex,
 }: TextLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -214,6 +219,7 @@ export const TextLayer = memo(function TextLayer({
     <div
       ref={containerRef}
       data-testid="text-layer"
+      data-text-page={pageIndex}
       className="pdf-text-layer"
       style={{
         position: 'absolute',

@@ -151,7 +151,7 @@ describe('ViewerApp — text span fetch effect', () => {
     expect(effectBlock).toContain('setTextSpans(result.value)');
   });
 
-  it('clears textSpans immediately on page change before async result', () => {
+  it('resets textSpans on page change to what is cached for the page before the async result', () => {
     const effectStart = viewerAppSource.indexOf('Fetch positioned text spans');
     // v2: the dependency array gained `documentVersion` (forces refetch
     // after page-mutation commands). Match the closing brace with any
@@ -159,11 +159,13 @@ describe('ViewerApp — text span fetch effect', () => {
     const closingMatch = viewerAppSource.slice(effectStart).search(/\}, \[pageIndex, pdfDoc\?\.id[^\]]*\]\)/);
     const effectEnd = effectStart + closingMatch + 60;
     const effectBlock = viewerAppSource.slice(effectStart, effectEnd);
-    expect(effectBlock).toContain('setTextSpans([])');
+    expect(effectBlock).toContain('setTextSpans(cachedTextSpans(pageIndex) ?? [])');
     expect(effectBlock).toContain('extractPageTextSpans');
   });
 
-  it('clears selection on page change', () => {
+  // Issue 4296: the scroll tracker changes the page; clearing here made the
+  // selection vanish on scroll.
+  it('does not clear the selection on page change', () => {
     const effectStart = viewerAppSource.indexOf('Fetch positioned text spans');
     // v2: the dependency array gained `documentVersion` (forces refetch
     // after page-mutation commands). Match the closing brace with any
@@ -171,7 +173,8 @@ describe('ViewerApp — text span fetch effect', () => {
     const closingMatch = viewerAppSource.slice(effectStart).search(/\}, \[pageIndex, pdfDoc\?\.id[^\]]*\]\)/);
     const effectEnd = effectStart + closingMatch + 60;
     const effectBlock = viewerAppSource.slice(effectStart, effectEnd);
-    expect(effectBlock).toContain("window.getSelection()?.removeAllRanges()");
+    expect(effectBlock).toContain('extractPageTextSpans');
+    expect(effectBlock).not.toContain('removeAllRanges');
   });
 
   it('has cancellation guard to prevent stale setState', () => {
