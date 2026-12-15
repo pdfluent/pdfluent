@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 env:
-  XFA_SDK_REV: bd658c93d16f4a73dc77041e9dbe10902b26b4c3
+  XFA_SDK_REV: 78a52493fd1736acc84ff151b2e7886f5f5bc433  # TODO switch to the v1.7.0 tag when SDK 1.7.0 ships
   PDFLUENT_MACHINE_CLASS: runner-macbook
 
 concurrency:

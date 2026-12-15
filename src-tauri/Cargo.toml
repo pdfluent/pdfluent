@@ -44,6 +44,17 @@ pdfluent-macos-secure = { path = "crates/macos-secure" }
 
 # PDFluent SDK (engine) — every crate at one pinned revision.
 #
+# TODO switch to the v1.7.0 tag when SDK 1.7.0 ships. The revision below is
+# NOT a release: it is the head of engine branch `train/v170-rolling` on
+# 2026-12-15 (78a52493f), pinned so the editor is adapted to 1.7 before the
+# tag exists. Do not cut an editor release from it. When the tag lands,
+# replace every `rev = "78a52493..."` with `tag = "v1.7.0"` (or that tag's
+# sha), run `cargo update -p pdf-engine`, and rerun the checks listed in
+# docs/release/EDITOR-RELEASE-AFTER-SDK-1.7.md. Also move `XFA_SDK_REV` in
+# .github/workflows/axes-nightly.yml and ui-walk.yml.
+#
+# The paragraph below describes the previous pin (SDK 1.1.1):
+#
 # A pin, not a path: until 2026-09-07 these were 19 path dependencies into a
 # checkout next to this repository, so the editor built against whatever branch
 # that working copy happened to be on and CI cloned a third state. The revision
@@ -60,24 +71,24 @@ pdfluent-macos-secure = { path = "crates/macos-secure" }
 # `.github/actions/sdk-pin/action.yml`), so a commit that only GitHub has builds here and nowhere
 # else. Engine master is fast-forward only, so the mirror catches up on its
 # own; a tag pipeline cut before it does will fail on the fetch.
-pdf-engine = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3", features = ["xfa", "serde"] }
+pdf-engine = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["xfa", "serde"] }
 # `calculate` (AcroForm calculations, journey J-57) exists from engine commit
 # a91761938 (feat/next-acroform-calc). The pin below must be at or past it before
 # this builds; Cargo.lock follows the bump.
-pdf-forms = { package = "pdfluent-forms", git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3", features = ["calculate"] }
-pdf-annot = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3", features = ["write"] }
-pdf-sign = { package = "pdfluent-sign", git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-manip = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3", features = ["image-insert", "font-subset", "pdfa-convert"] }
-pdf-text-format = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-compliance = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-extract = { package = "pdfluent-extract", git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-redact = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-docx = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-xlsx = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-pptx = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-invoice = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-lopdf = { package = "pdfluent-lopdf", git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
-pdf-syntax = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
+pdf-forms = { package = "pdfluent-forms", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["calculate"] }
+pdf-annot = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["write"] }
+pdf-sign = { package = "pdfluent-sign", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-manip = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["image-insert", "font-subset", "pdfa-convert"] }
+pdf-text-format = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-compliance = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-extract = { package = "pdfluent-extract", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-redact = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-docx = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-xlsx = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-pptx = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-invoice = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+lopdf = { package = "pdfluent-lopdf", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-syntax = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
 
 # The personal-data model (feature `pii-model`): GLiNER on ONNX Runtime, loaded
 # from the opt-in component, never linked statically. `ort` is the same exact
@@ -91,12 +102,12 @@ ort = { version = "=2.0.0-rc.12", optional = true, default-features = false, fea
 tokenizers = { version = "0.22", optional = true, default-features = false, features = ["unstable_wasm"] }
 
 # PDFluent public SDK facade (Phase 2 migration boundary)
-pdfluent = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3" }
+pdfluent = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
 # OCR text layer (`make_searchable`) and the Tesseract TSV parser. Default
 # features off and `tesseract-cli` only: plain Rust, no OCR library linked.
 # Tesseract itself is a separate signed executable that ships inside the app
 # bundle in every build (src/ocr_component.rs); nothing is downloaded.
-pdf-ocr = { git = "https://github.com/pdfluent/engine", rev = "bd658c93d16f4a73dc77041e9dbe10902b26b4c3", default-features = false, features = ["tesseract-cli"] }
+pdf-ocr = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", default-features = false, features = ["tesseract-cli"] }
 
 # Hashing the bundled OCR component against its manifest. Already in the tree
 # (the engine).

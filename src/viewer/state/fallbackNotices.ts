@@ -76,9 +76,15 @@ export function announceXfaScriptsNotRun(count: number): AppError {
   });
 }
 
-/** The field a script id belongs to: `<field>:<activity>#<n>` -> `<field>`. */
+/**
+ * The field a script id belongs to: `<field>:<activity>#<n>` -> `<field>`.
+ * From SDK 1.7 `<field>` is the qualified SOM path
+ * (`order[0].lines[0].total[0]`); the user is shown its last name (`total`).
+ */
 function scriptField(scriptId: string): string {
-  return scriptId.split(':')[0] || scriptId;
+  const path = scriptId.split(':')[0] || scriptId;
+  const last = path.split('.').pop() ?? path;
+  return last.replace(/\[\d+\]$/, '') || path;
 }
 
 const MAX_NAMED_SCRIPTS = 5;

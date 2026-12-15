@@ -86,6 +86,19 @@ describe('announceXfaScriptsFailed', () => {
     expect(text).toContain('note (was refused by the sandbox)');
   });
 
+  it('names the field, not its SOM path, for the ids SDK 1.7 reports', () => {
+    // SDK 1.7 reports `<qualified SOM path>:<activity>#<n>`, e.g.
+    // `order[0].lines[0].total[0]:calculate#0`, where 1.1 reported `total:calculate#0`.
+    const seen = published(() => announceXfaScriptsFailed([
+      { scriptId: 'order[0].lines[0].broken_hook[0]:change#0', kind: 'threw' },
+      { scriptId: 'order[0].lines[0].total[0]:calculate#0', kind: 'timeout' },
+    ]));
+    const text = seen[0]!.message;
+    expect(text).toContain('broken_hook (hit an error)');
+    expect(text).toContain('total (ran out of time)');
+    expect(text).not.toContain('[0]');
+  });
+
   it('lists a field once per kind and stops after five', () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ scriptId: `f${i}:change#0`, kind: 'threw' as const }));
     const twice = published(() => announceXfaScriptsFailed([

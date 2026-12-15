@@ -825,7 +825,9 @@ pub struct XfaFormModelDto {
     pub script_errors: Vec<XfaScriptErrorDto>,
 }
 
-/// One script that did not complete (`script_id` is `<field>:<activity>#<n>`).
+/// One script that did not complete (`script_id` is `<field>:<activity>#<n>`,
+/// where `<field>` is the qualified SOM path from SDK 1.7 on, e.g.
+/// `order[0].lines[0].total[0]:calculate#0`).
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct XfaScriptErrorDto {
@@ -9153,7 +9155,7 @@ mod tests {
             .iter()
             .map(|e| (e.script_id.as_str(), e.kind.as_str()))
             .collect();
-        assert_eq!(errors, vec![("broken_hook:change#0", "threw")]);
+        assert_eq!(errors, vec![("order[0].lines[0].broken_hook[0]:change#0", "threw")]);
         assert!(doc.modified, "the typed value still landed");
     }
 
@@ -9175,7 +9177,7 @@ mod tests {
             .iter()
             .map(|e| (e.script_id.clone(), e.kind.clone()))
             .collect();
-        assert_eq!(errors, vec![("total:calculate#0".to_string(), "timeout".to_string())]);
+        assert_eq!(errors, vec![("order[0].lines[0].total[0]:calculate#0".to_string(), "timeout".to_string())]);
         assert_eq!(report.fields_changed, 0, "a timed-out script changes nothing");
         assert!(!doc.modified, "a timed-out script on open does not mark the document modified");
     }
