@@ -9271,8 +9271,9 @@ mod tests {
     //     -passout pass:pdfluent-test -name "PDFluent Test Signer" \
     //     -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
     //
-    // The three legacy algorithm flags are not decoration: the `p12` crate the
-    // SDK parses with does not read OpenSSL 3's AES-256-CBC/PBKDF2 default.
+    // The three legacy algorithm flags keep this fixture readable by the SDK
+    // before 1.7, whose `p12` crate did not read (and panicked on) OpenSSL 3's
+    // AES-256-CBC/PBKDF2 default. 1.7 reads both; see the OpenSSL 3 test below.
 
     const TEST_P12: &[u8] = include_bytes!("../tests/fixtures/signer-test.p12");
     const TEST_P12_PASSWORD: &str = "pdfluent-test";
@@ -9353,6 +9354,31 @@ mod tests {
         );
 
         let _ = std::fs::remove_file(&out);
+    }
+
+    // #1139: a certificate exported with OpenSSL 3's defaults (PBES2, PBKDF2,
+    // AES-256-CBC, HMAC-SHA256 MAC) was refused with "Failed to load PKCS#12
+    // certificate". SDK 1.7's pdf-sign reads it. Same throwaway kind of pair as
+    // above, exported without the legacy flags:
+    //
+    //   openssl pkcs12 -export -inkey k.pem -in c.pem -out signer-test-openssl3.p12 \
+    //     -passout pass:pdfluent-test -name "PDFluent Test Signer"
+    #[test]
+    fn op_sign_with_an_openssl3_default_certificate_verifies() {
+        const MODERN_P12: &[u8] = include_bytes!("../tests/fixtures/signer-test-openssl3.p12");
+        let cert = op_tmp(&format!("signer-test-openssl3-{}.p12", std::process::id()));
+        std::fs::write(&cert, MODERN_P12).expect("write certificate");
+        let out = op_tmp("op_sign_openssl3.pdf");
+        let _ = std::fs::remove_file(&out);
+        let mut doc = sample_doc();
+        doc.sign(cert.to_str().unwrap(), TEST_P12_PASSWORD, "OpenSSL 3 default export", out.to_str().unwrap())
+            .expect("an OpenSSL 3 default PKCS#12 signs");
+        let reopened = OpenDocument::open(out.to_str().unwrap()).expect("reopen the signed file");
+        let after = reopened.verify_signatures();
+        assert_eq!(after.len(), 1);
+        assert!(after[0].valid, "the signature does not verify: {}", after[0].status);
+        let _ = std::fs::remove_file(&out);
+        let _ = std::fs::remove_file(&cert);
     }
 
     #[test]
