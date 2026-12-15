@@ -28,6 +28,7 @@ import { useDocument } from './hooks/useDocument';
 import { useThumbnails } from './hooks/useThumbnails';
 import type { DocumentRevision } from './state/documentRevision';
 import { EMPTY_REVISION, bumpAll, bumpPages, pageRevision } from './state/documentRevision';
+import { EMPTY_PAGE_SPANS, storePageSpans, spansForPage, type PageSpanCache } from './text/pageTextSpans';
 import { useRecentFiles } from './hooks/useRecentFiles';
 import { useOcr } from './hooks/useOcr';
 import { useModeManager } from './hooks/useModeManager';
@@ -63,6 +64,9 @@ import { pickPdfPath } from '../platform/native/fileDialogs';
 import { repairPdfTextArtifacts } from '../lib/textIntelligence';
 
 // Lazy-load dialogs and panels that are not shown on initial render
+/** One shared empty span list, so a page without spans keeps a stable prop. */
+const NO_SPANS: TextSpan[] = [];
+
 const CommandPalette = lazy(() => import('./components/CommandPalette').then(m => ({ default: m.CommandPalette })));
 const AllToolsPanel = lazy(() => import('./components/AllToolsPanel').then(m => ({ default: m.AllToolsPanel })));
 const ExportDialog = lazy(() => import('./components/ExportDialog').then(m => ({ default: m.ExportDialog })));
@@ -256,7 +260,14 @@ export function ViewerApp() {
   // A panel an All-tools tile asked for; the v3 shell opens it and clears it.
   const [requestedPanel, setRequestedPanel] = useState<string | null>(null);
   const [pageLabels, setPageLabels] = useState<string[]>([]);
-  const [textSpans, setTextSpans] = useState<TextSpan[]>([]);
+  // Spans per mounted page (issue 4296): a scroll that moves the current page must
+  // not take the text layer, and the selection in it, from the page it was on.
+  const [pageSpans, setPageSpans] = useState<PageSpanCache>(EMPTY_PAGE_SPANS);
+  const currentPageRevision = pageRevision(revision, pageIndex);
+  const textSpans = useMemo<TextSpan[]>(
+    () => spansForPage(pageSpans, pdfDoc?.id, pageIndex, currentPageRevision) ?? NO_SPANS,
+    [pageSpans, pdfDoc?.id, pageIndex, currentPageRevision],
+  );
   // Reviewer name — persisted to localStorage so it survives page reloads
   const [authorName, setAuthorName] = useState(() => {
     try { return localStorage.getItem('pdfluent.user.author') ?? ''; } catch { return ''; }
@@ -1117,10 +1128,18 @@ export function ViewerApp() {
   // ---------------------------------------------------------------------------
   // Fetch positioned text spans for the current page (enables text selection/copy).
   // ---------------------------------------------------------------------------
+  // A new document starts with no spans and no selection. A page change does
+  // not clear either: the selection may sit on the page being scrolled away
+  // from (issue 4296).
   useEffect(() => {
-    setTextSpans([]);
+    setPageSpans(EMPTY_PAGE_SPANS);
     window.getSelection()?.removeAllRanges();
+  }, [pdfDoc?.id]);
+
+  useEffect(() => {
     if (!pdfDoc || !engine) return;
+    const revisionAtRequest = currentPageRevision;
+    if (spansForPage(pageSpans, pdfDoc.id, pageIndex, revisionAtRequest)) return;
     let cancelled = false;
     void engine.query.extractPageTextSpans(pdfDoc, pageIndex).then(result => {
       if (!cancelled && result.success) {
@@ -1129,14 +1148,21 @@ export function ViewerApp() {
           s.text = repairPdfTextArtifacts(s.text);
           if (s.text !== raw) s.rawText = raw;
         });
-        setTextSpans(result.value);
+        setPageSpans(cache => storePageSpans(cache, {
+          documentId: pdfDoc.id,
+          pageIndex,
+          revision: revisionAtRequest,
+          spans: result.value,
+          currentPage: pageIndex,
+          radius: renderRadius,
+        }));
       }
     });
     return () => { cancelled = true; };
     // Keyed on this page's own revision: an edit on another page cannot change
     // the spans here, and re-extracting them cost a backend interpret of the
     // page for nothing.
-  }, [pageIndex, pdfDoc?.id, pageRevision(revision, pageIndex)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pageIndex, pdfDoc?.id, currentPageRevision]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load page labels when a new document is opened.
   useEffect(() => {
@@ -1229,7 +1255,7 @@ export function ViewerApp() {
   // Keyboard shortcuts
   // ---------------------------------------------------------------------------
 
-  // Cmd/Ctrl+C after Select All (#4295): the text of every page, read through
+  // Cmd/Ctrl+C after Select All (issue 4295): the text of every page, read through
   // the engine, because only the current page has a text layer to select.
   const copyDocumentText = useCallback(async (): Promise<void> => {
     if (!pdfDoc || !engine) return;
@@ -1939,7 +1965,7 @@ export function ViewerApp() {
                           document={pdfDoc}
                           pageIndex={i}
                           zoom={zoom}
-                          textSpans={isCurrentPage ? textSpans : []}
+                          textSpans={spansForPage(pageSpans, pdfDoc.id, i, pageRevision(revision, i)) ?? NO_SPANS}
                           pageWidthPt={pageW}
                           pageHeightPt={pageH}
                           highlights={isCurrentPage ? activeHighlights : []}

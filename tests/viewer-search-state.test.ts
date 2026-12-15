@@ -135,7 +135,7 @@ describe('ViewerApp — clearSearch helper', () => {
 
 describe('ViewerApp — search state: no regressions', () => {
   it('textSpans state still present', () => {
-    expect(viewerAppSource).toContain('[textSpans, setTextSpans] = useState<TextSpan[]>([])');
+    expect(viewerAppSource).toContain('const textSpans = useMemo<TextSpan[]>(');
   });
 
   it('commandPaletteOpen state still present', () => {

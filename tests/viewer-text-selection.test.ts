@@ -182,8 +182,8 @@ describe('ViewerApp — text selection wiring', () => {
     expect(viewerAppSource).toContain("window.getSelection()?.removeAllRanges()");
   });
 
-  it('passes textSpans to PageCanvas', () => {
-    expect(viewerAppSource).toContain('textSpans={isCurrentPage ? textSpans : []}');
+  it('passes every mounted page its own textSpans (issue 4296)', () => {
+    expect(viewerAppSource).toContain('textSpans={spansForPage(pageSpans, pdfDoc.id, i, pageRevision(revision, i)) ?? NO_SPANS}');
   });
 
   it('passes pageWidthPt to PageCanvas', () => {
@@ -195,8 +195,8 @@ describe('ViewerApp — text selection wiring', () => {
   });
 
   it('declares textSpans state', () => {
-    expect(viewerAppSource).toContain('textSpans');
-    expect(viewerAppSource).toContain('setTextSpans');
+    expect(viewerAppSource).toContain('const textSpans = useMemo<TextSpan[]>(');
+    expect(viewerAppSource).toContain('[pageSpans, setPageSpans] = useState<PageSpanCache>(EMPTY_PAGE_SPANS)');
   });
 });
 

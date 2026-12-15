@@ -143,35 +143,24 @@ describe('ViewerApp — text span fetch effect', () => {
     expect(viewerAppSource).toContain('engine.query.extractPageTextSpans(pdfDoc, pageIndex)');
   });
 
-  it('sets textSpans from result.value on success', () => {
+  it('stores result.value in the per-page span cache on success', () => {
     const effectStart = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, pageIndex)');
-    const effectEnd = viewerAppSource.indexOf(');', effectStart) + 2;
-    const effectBlock = viewerAppSource.slice(effectStart - 200, effectEnd + 100);
+    const effectBlock = viewerAppSource.slice(effectStart - 200, effectStart + 700);
     expect(effectBlock).toContain('result.success');
-    expect(effectBlock).toContain('setTextSpans(result.value)');
+    expect(effectBlock).toContain('storePageSpans(cache, {');
+    expect(effectBlock).toContain('spans: result.value');
   });
 
-  it('clears textSpans immediately on page change before async result', () => {
-    const effectStart = viewerAppSource.indexOf('Fetch positioned text spans');
-    // v2: the dependency array gained `documentVersion` (forces refetch
-    // after page-mutation commands). Match the closing brace with any
-    // dependency suffix.
-    const closingMatch = viewerAppSource.slice(effectStart).search(/\}, \[pageIndex, pdfDoc\?\.id[^\]]*\]\)/);
-    const effectEnd = effectStart + closingMatch + 60;
-    const effectBlock = viewerAppSource.slice(effectStart, effectEnd);
-    expect(effectBlock).toContain('setTextSpans([])');
-    expect(effectBlock).toContain('extractPageTextSpans');
-  });
-
-  it('clears selection on page change', () => {
-    const effectStart = viewerAppSource.indexOf('Fetch positioned text spans');
-    // v2: the dependency array gained `documentVersion` (forces refetch
-    // after page-mutation commands). Match the closing brace with any
-    // dependency suffix.
-    const closingMatch = viewerAppSource.slice(effectStart).search(/\}, \[pageIndex, pdfDoc\?\.id[^\]]*\]\)/);
-    const effectEnd = effectStart + closingMatch + 60;
-    const effectBlock = viewerAppSource.slice(effectStart, effectEnd);
-    expect(effectBlock).toContain("window.getSelection()?.removeAllRanges()");
+  it('clears the spans and the selection on a document change, not on a page change (issue 4296)', () => {
+    // A scroll moves the current page. Clearing the selection then took away
+    // a selection the reader had just made on the page being scrolled from.
+    const clearAt = viewerAppSource.indexOf('window.getSelection()?.removeAllRanges()');
+    const clearBlock = viewerAppSource.slice(clearAt - 200, clearAt + 80);
+    expect(clearBlock).toContain('setPageSpans(EMPTY_PAGE_SPANS)');
+    expect(clearBlock).toContain('}, [pdfDoc?.id]);');
+    const fetchAt = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, pageIndex)');
+    const fetchEffect = viewerAppSource.slice(viewerAppSource.lastIndexOf('useEffect(', fetchAt), fetchAt);
+    expect(fetchEffect).not.toContain('removeAllRanges');
   });
 
   it('has cancellation guard to prevent stale setState', () => {
@@ -190,7 +179,8 @@ describe('ViewerApp — text span fetch effect', () => {
     // #402: the third dependency used to be the document-wide counter, so an
     // edit anywhere re-extracted the spans of the page being looked at. It is
     // now that page's own revision.
-    expect(viewerAppSource).toContain('[pageIndex, pdfDoc?.id, pageRevision(revision, pageIndex)]');
+    expect(viewerAppSource).toContain('const currentPageRevision = pageRevision(revision, pageIndex);');
+    expect(viewerAppSource).toContain('[pageIndex, pdfDoc?.id, currentPageRevision]');
   });
 
   it('guards on pdfDoc and engine before invoking', () => {
