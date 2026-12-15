@@ -1229,6 +1229,15 @@ export function ViewerApp() {
   // Keyboard shortcuts
   // ---------------------------------------------------------------------------
 
+  // Cmd/Ctrl+C after Select All (#4295): the text of every page, read through
+  // the engine, because only the current page has a text layer to select.
+  const copyDocumentText = useCallback(async (): Promise<void> => {
+    if (!pdfDoc || !engine) return;
+    const result = await engine.query.extractAllText(pdfDoc);
+    if (!result.success) return;
+    await navigator.clipboard.writeText(result.value.replace(/\n\n\f\n\n/g, '\n\n'));
+  }, [pdfDoc, engine]);
+
   const canvasContainerRef = useKeyboardShortcuts({
     pageCount,
     pageIndex,
@@ -1260,6 +1269,7 @@ export function ViewerApp() {
     handleNextComment,
     handlePrevComment,
     handleDeleteCurrentPage,
+    copyDocumentText,
   });
 
   // A document opens fitted to the window and stays fitted through resizes

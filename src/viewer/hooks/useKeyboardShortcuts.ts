@@ -44,6 +44,12 @@ interface UseKeyboardShortcutsProps {
   handleNextComment: () => void;
   handlePrevComment: () => void;
   handleDeleteCurrentPage?: () => void;
+  /**
+   * Copies the text of every page (issue 4295). Called for Cmd/Ctrl+C right after
+   * Cmd/Ctrl+A: only the current page has a text layer, so the DOM selection
+   * Select All draws can never hold the whole document.
+   */
+  copyDocumentText?: () => Promise<void>;
 }
 
 /**
@@ -81,6 +87,7 @@ export function useKeyboardShortcuts({
   handleNextComment,
   handlePrevComment,
   handleDeleteCurrentPage,
+  copyDocumentText,
 }: UseKeyboardShortcutsProps): React.RefObject<HTMLDivElement | null> {
 
   // Keep a ref to pageIndex to avoid stale closures in keyboard handlers
@@ -92,10 +99,38 @@ export function useKeyboardShortcuts({
     scrollToPage?.(next);
   }, [setPageIndex, scrollToPage]);
 
+  // Set by ⌘A / Ctrl+A, cleared by the next click or any other key: while it
+  // holds, the selection means "the whole document" (issue 4295).
+  const documentSelectedRef = useRef(false);
+  const copyDocumentTextRef = useRef(copyDocumentText);
+  useEffect(() => { copyDocumentTextRef.current = copyDocumentText; }, [copyDocumentText]);
+
+  useEffect(() => {
+    function endDocumentSelection(): void { documentSelectedRef.current = false; }
+    function endOnOtherKey(e: KeyboardEvent): void {
+      if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt') return;
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'a' || e.key === 'c')) return;
+      documentSelectedRef.current = false;
+    }
+    window.addEventListener('mousedown', endDocumentSelection);
+    window.addEventListener('keydown', endOnOtherKey);
+    return () => {
+      window.removeEventListener('mousedown', endDocumentSelection);
+      window.removeEventListener('keydown', endOnOtherKey);
+    };
+  }, []);
+
   // ⌘C / Ctrl+C copy handler — copies selected text to clipboard
   useEffect(() => {
     function handleCopy(e: KeyboardEvent): void {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'c') return;
+      if (isTypingTarget(e.target)) return;
+      const copyAll = copyDocumentTextRef.current;
+      if (documentSelectedRef.current && copyAll) {
+        e.preventDefault();
+        void copyAll();
+        return;
+      }
       const sel = window.getSelection()?.toString();
       if (!sel) return;
       void navigator.clipboard.writeText(sel);
@@ -378,7 +413,9 @@ export function useKeyboardShortcuts({
     return () => { window.removeEventListener('keydown', handleFieldTabKey); };
   }, [mode, formFields, activeFieldIdx, handleFieldNav]);
 
-  // ⌘A / Ctrl+A — select all text across all visible text layers
+  // ⌘A / Ctrl+A — select the whole document (issue 4295). The DOM selection drawn
+  // below only covers the mounted text layers; what Select All means, and what
+  // ⌘C copies after it, is every page (documentSelectedRef).
   useEffect(() => {
     function handleSelectAll(e: KeyboardEvent): void {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'a') return;
@@ -386,6 +423,8 @@ export function useKeyboardShortcuts({
       if (isTypingTarget(e.target)) return;
       if (editingTextTargetId) return;
       e.preventDefault();
+      documentSelectedRef.current = true;
+      if (typeof document === 'undefined') return;
       const layers = document.querySelectorAll('.pdf-text-layer');
       if (layers.length === 0) return;
       const allSpans = Array.from(layers).flatMap(l => Array.from(l.querySelectorAll('span')));
