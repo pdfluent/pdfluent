@@ -3763,13 +3763,22 @@ impl OpenDocument {
 
     /// Add a text watermark to all pages.
     pub fn add_watermark(&mut self, text: &str, opacity: f32) -> Result<(), String> {
-        let wm = TextWatermark {
-            text: text.to_string(),
-            opacity: opacity.clamp(0.0, 1.0),
-            ..TextWatermark::default()
-        };
-        watermark::apply_text_watermark(&mut self.lopdf_doc, &wm, &PageSelection::All)
-            .map_err(|e| format!("Failed to add watermark: {e}"))?;
+        // The engine's `Position::Center` puts the start of the text at the
+        // page centre, so the text ran off the top-right corner. Each page gets
+        // the text centred on it, at a size that fits (at most 72 pt).
+        let page_numbers: Vec<u32> = self.lopdf_doc.get_pages().keys().copied().collect();
+        for (index, number) in page_numbers.into_iter().enumerate() {
+            let geom = self
+                .pdf_doc
+                .page_geometry(index)
+                .map_err(|e| format!("Failed to add watermark: page {number}: {e}"))?;
+            let wm = TextWatermark {
+                opacity: opacity.clamp(0.0, 1.0),
+                ..centred_watermark(text, geom.media_box.width() as f32, geom.media_box.height() as f32)
+            };
+            watermark::apply_text_watermark(&mut self.lopdf_doc, &wm, &PageSelection::Pages(vec![number]))
+                .map_err(|e| format!("Failed to add watermark: {e}"))?;
+        }
         self.sync_after_mutation()
     }
 
@@ -7169,6 +7178,29 @@ fn parse_pdfa_level(level: &str) -> Result<PdfALevel, String> {
     }
 }
 
+/// A 45-degree text watermark centred on a `width` x `height` page, at the
+/// largest size up to 72 pt whose text stays inside 85% of the page.
+fn centred_watermark(text: &str, width: f32, height: f32) -> TextWatermark {
+    let base = TextWatermark::default();
+    let angle = base.rotation.to_radians();
+    let (sin, cos) = angle.sin_cos();
+    let per_point = crate::annot_write::text_width(text, 1.0).max(f32::EPSILON);
+    let fit = 0.85 * (width / cos.abs().max(0.01)).min(height / sin.abs().max(0.01)) / per_point;
+    let font_size = base.font_size.min(fit).max(1.0);
+    let half = crate::annot_write::text_width(text, font_size) / 2.0;
+    // Half the cap height (0.718 em for Helvetica) below the centre line, so
+    // the letters, not their baseline, sit on the centre.
+    let drop = 0.359 * font_size;
+    let x = width / 2.0 - half * cos + drop * sin;
+    let y = height / 2.0 - half * sin - drop * cos;
+    TextWatermark {
+        text: text.to_string(),
+        font_size,
+        position: watermark::Position::Exact(x, y),
+        ..base
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -7562,6 +7594,45 @@ mod tests {
         let mut bytes = Vec::new();
         doc.save_to(&mut bytes).expect("serialize multiline fixture");
         bytes
+    }
+
+    // J-77: the engine's `Position::Center` puts the *start* of the text at the
+    // page centre, so a 72 pt "CONFIDENTIAL" at 45 degrees ran off the top-right
+    // corner of a Letter page. SDK 1.7's text extraction stops at the page
+    // edge and read "CONFIDENTI". The watermark is centred on the page and fits.
+    #[test]
+    fn a_watermark_is_centred_and_stays_on_the_page() {
+        for text in ["CONFIDENTIAL", "DRAFT", "DO NOT DISTRIBUTE OUTSIDE THE COMPANY"] {
+            let mut doc = OpenDocument::open_bytes(multiline_fixture_bytes()).expect("open fixture");
+            doc.add_watermark(text, 0.3).expect("watermark");
+            let page = doc.extract_page_text(0).expect("page text");
+            assert!(page.contains(text), "{text:?} is cut off by the page edge: {page:?}");
+            let (x, y, size) = watermark_origin(&doc);
+            let width = crate::annot_write::text_width(text, size) * std::f32::consts::FRAC_1_SQRT_2;
+            let mid_x = x + width / 2.0;
+            let mid_y = y + width / 2.0;
+            assert!((mid_x - 306.0).abs() < 30.0 && (mid_y - 396.0).abs() < 30.0, "{text:?} is not centred: mid ({mid_x}, {mid_y})");
+            assert!(x >= 0.0 && y >= 0.0 && x + width <= 612.0 && y + width <= 792.0, "{text:?} leaves the page");
+        }
+    }
+
+    /// Start point and font size of the watermark text on page 1.
+    fn watermark_origin(doc: &OpenDocument) -> (f32, f32, f32) {
+        let page_id = *doc.lopdf_doc.get_pages().get(&1).expect("page 1");
+        let content = doc.lopdf_doc.get_and_decode_page_content(page_id).expect("content");
+        let mut size = 0.0;
+        for op in &content.operations {
+            if op.operator == "Tf" {
+                if let Some(s) = op.operands.get(1).and_then(|o| o.as_float().ok()) {
+                    size = s;
+                }
+            }
+            if op.operator == "Tm" {
+                let f = |i: usize| op.operands[i].as_float().expect("number");
+                return (f(4), f(5), size);
+            }
+        }
+        panic!("no watermark text matrix");
     }
 
     #[test]

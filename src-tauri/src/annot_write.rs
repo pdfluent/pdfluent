@@ -99,7 +99,7 @@ const HELVETICA_WIDTHS: [u16; 95] = [
     222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
 ];
 
-fn text_width(s: &str, size: f32) -> f32 {
+pub(crate) fn text_width(s: &str, size: f32) -> f32 {
     let units: u32 = s
         .chars()
         .map(|c| match c as u32 {
