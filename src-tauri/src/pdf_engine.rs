@@ -138,8 +138,40 @@ impl ActiveContentInfo {
 #[derive(Debug, Serialize, Clone)]
 pub struct PageInfo {
     pub index: u32,
+    /// MediaBox width in points.
     pub width_pt: f64,
+    /// MediaBox height in points.
     pub height_pt: f64,
+    /// The part of user space the renderer draws, `[x0, y0, x1, y1]`: the
+    /// CropBox as `pdf-syntax` sizes the canvas (`Page::base_dimensions`).
+    /// Overlays map user space through this box, not the MediaBox (S14).
+    pub view_box: [f64; 4],
+    /// The page's /Rotate, clockwise: 0, 90, 180 or 270.
+    pub rotation: u32,
+}
+
+/// The visible box of a page as the renderer draws it. Mirrors
+/// `pdf_syntax::page::Page::base_dimensions` and `initial_transform`: the
+/// canvas origin is the raw CropBox's lower-left corner, and its size is the
+/// CropBox clipped to the MediaBox when the CropBox starts inside it, the raw
+/// CropBox otherwise, and US Letter when that is empty.
+pub fn page_view_box(geom: &pdf_engine::PageGeometry) -> [f64; 4] {
+    let (m, c) = (geom.media_box, geom.crop_box);
+    let (cx0, cy0) = (c.x0.min(c.x1), c.y0.min(c.y1));
+    let (cx1, cy1) = (c.x0.max(c.x1), c.y0.max(c.y1));
+    let (mx0, my0) = (m.x0.min(m.x1), m.y0.min(m.y1));
+    let (mx1, my1) = (m.x0.max(m.x1), m.y0.max(m.y1));
+    let (w, h) = if cx0 >= mx0 && cy0 >= my0 {
+        ((cx1.min(mx1) - cx0).max(0.0), (cy1.min(my1) - cy0).max(0.0))
+    } else {
+        (cx1 - cx0, cy1 - cy0)
+    };
+    let (w, h) = if w < 1e-3 || h < 1e-3 {
+        (612.0, 792.0)
+    } else {
+        (w.max(1.0), h.max(1.0))
+    };
+    [cx0, cy0, cx0 + w, cy0 + h]
 }
 
 /// Bounding box of an annotation in PDF user space (origin bottom-left, y up).
@@ -2869,6 +2901,8 @@ impl OpenDocument {
                     index: i as u32,
                     width_pt: geom.media_box.width(),
                     height_pt: geom.media_box.height(),
+                    view_box: page_view_box(&geom),
+                    rotation: geom.rotation.degrees(),
                 });
             }
         }
@@ -7594,6 +7628,103 @@ mod tests {
         let mut bytes = Vec::new();
         doc.save_to(&mut bytes).expect("serialize multiline fixture");
         bytes
+    }
+
+    /// One page, MediaBox [0 0 600 800], a black 200 x 20 box at
+    /// [100 700 300 720], with the given /Rotate and an optional CropBox.
+    fn s14_page_bytes(rotate: i64, crop: Option<[i64; 4]>) -> Vec<u8> {
+        use lopdf::{dictionary, Document, Object, Stream};
+        let mut doc = Document::with_version("1.7");
+        let content: &[u8] = b"0 0 0 rg 100 700 200 20 re f";
+        let content_id =
+            doc.add_object(Object::Stream(Stream::new(dictionary! {}, content.to_vec())));
+        let mut page = dictionary! {
+            "Type" => "Page",
+            "MediaBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
+            "Contents" => Object::Reference(content_id),
+            "Resources" => Object::Dictionary(dictionary! {}),
+            "Rotate" => rotate,
+        };
+        if let Some(c) = crop {
+            page.set("CropBox", c.iter().map(|v| Object::Integer(*v)).collect::<Vec<_>>());
+        }
+        let page_id = doc.add_object(Object::Dictionary(page));
+        let pages_id = doc.add_object(Object::Dictionary(dictionary! {
+            "Type" => "Pages",
+            "Kids" => vec![Object::Reference(page_id)],
+            "Count" => 1_i64,
+        }));
+        if let Ok(Object::Dictionary(ref mut d)) = doc.get_object_mut(page_id) {
+            d.set("Parent", Object::Reference(pages_id));
+        }
+        let catalog_id = doc.add_object(Object::Dictionary(dictionary! {
+            "Type" => "Catalog",
+            "Pages" => Object::Reference(pages_id),
+        }));
+        doc.trailer.set("Root", Object::Reference(catalog_id));
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).expect("serialize S14 fixture");
+        bytes
+    }
+
+    // S14 (#1046 rest): the page info carried only the MediaBox size, so the
+    // overlays could not know that the renderer draws the CropBox turned by
+    // /Rotate.
+    #[test]
+    fn page_info_reports_the_visible_box_and_the_rotation() {
+        type Case = (i64, Option<[i64; 4]>, [f64; 4], u32);
+        let cases: [Case; 6] = [
+            (0, None, [0.0, 0.0, 600.0, 800.0], 0),
+            (90, None, [0.0, 0.0, 600.0, 800.0], 90),
+            (180, None, [0.0, 0.0, 600.0, 800.0], 180),
+            (-90, None, [0.0, 0.0, 600.0, 800.0], 270),
+            (0, Some([50, 100, 550, 750]), [50.0, 100.0, 550.0, 750.0], 0),
+            // A CropBox reaching past the MediaBox is clipped to it.
+            (270, Some([50, 100, 700, 900]), [50.0, 100.0, 600.0, 800.0], 270),
+        ];
+        for (rotate, crop, view_box, rotation) in cases {
+            let doc = OpenDocument::open_bytes(s14_page_bytes(rotate, crop)).expect("open");
+            let page = &doc.document_info().pages[0];
+            assert_eq!(page.view_box, view_box, "/Rotate {rotate}, CropBox {crop:?}");
+            assert_eq!(page.rotation, rotation, "/Rotate {rotate}, CropBox {crop:?}");
+            assert_eq!((page.width_pt, page.height_pt), (600.0, 800.0));
+        }
+    }
+
+    // The box the overlays compute (src/viewer/geometry/pageSpace.ts) has to
+    // be where the renderer paints. Rendered at 72 dpi, one pixel is one
+    // point; the expected boxes are the ones the vitest table expects for the
+    // same field (pageSpace.test.ts), left/top/width/height from the top-left.
+    #[test]
+    fn the_renderer_paints_the_field_where_the_overlay_puts_it() {
+        let crop = Some([50, 100, 550, 750]);
+        let cases: [(i64, Option<[i64; 4]>, [u32; 4]); 6] = [
+            (0, None, [100, 80, 200, 20]),
+            (90, None, [700, 100, 20, 200]),
+            (180, None, [300, 700, 200, 20]),
+            (270, None, [80, 300, 20, 200]),
+            (0, crop, [50, 30, 200, 20]),
+            (90, crop, [600, 50, 20, 200]),
+        ];
+        for (rotate, crop, want) in cases {
+            let doc = OpenDocument::open_bytes(s14_page_bytes(rotate, crop)).expect("open");
+            let options = RenderOptions { dpi: 72.0, ..Default::default() };
+            let page = doc.render_doc.render_page(0, &options).expect("render");
+            let (w, h) = (page.width, page.height);
+            let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0, 0);
+            for y in 0..h {
+                for x in 0..w {
+                    let i = ((y * w + x) * 4) as usize;
+                    if page.pixels[i] < 128 && page.pixels[i + 1] < 128 && page.pixels[i + 2] < 128 {
+                        (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+                    }
+                }
+            }
+            assert!(x1 > 0, "/Rotate {rotate}, CropBox {crop:?}: nothing painted");
+            let got = [x0, y0, x1 - x0, y1 - y0];
+            let close = got.iter().zip(want.iter()).all(|(g, e)| g.abs_diff(*e) <= 1);
+            assert!(close, "/Rotate {rotate}, CropBox {crop:?}: painted at {got:?}, overlay expects {want:?}");
+        }
     }
 
     // J-77: the engine's `Position::Center` puts the *start* of the text at the
