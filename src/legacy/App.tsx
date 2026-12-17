@@ -13,7 +13,7 @@
 // @ts-nocheck applied because this file is quarantined pending removal.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { copyFile, exists, readFile, remove, writeFile } from "@tauri-apps/plugin-fs";
+import { copyFile, exists, readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { check as checkForUpdates } from "@tauri-apps/plugin-updater";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Toolbar } from "../components/Toolbar";
@@ -180,6 +180,13 @@ import {
 } from "../lib/audit-log";
 import type { AuditEntry } from "../lib/audit-log";
 import { Settings } from "../components/Settings";
+import { base64ToBytes, cloneBytes, convertPngToJpeg } from "./app/bytes";
+import {
+  createRecoverySnapshotPath,
+  createSafeWritePaths,
+  removeIfExists,
+  replaceFileExtension,
+} from "./app/paths";
 
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 5.0;
@@ -649,27 +656,6 @@ function persistViewState(filePath: string, state: PersistedViewState): void {
   localStorage.setItem(getViewStateKey(filePath), JSON.stringify(state));
 }
 
-function base64ToBytes(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
-}
-
-function bytesToDataUrl(bytes: Uint8Array, mimeType: string): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    const chunk = bytes.subarray(offset, offset + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-
-  return `data:${mimeType};base64,${btoa(binary)}`;
-}
-
 function parseNumberInput(value: string | null, fallback: number): number {
   if (value === null) return fallback;
   const parsed = Number.parseFloat(value);
@@ -698,10 +684,6 @@ function parseLayerOrderInput(
   if (normalized === "front") return "front";
   if (normalized === "back") return "back";
   return fallback;
-}
-
-function cloneBytes(value: Uint8Array): Uint8Array {
-  return Uint8Array.from(value);
 }
 
 function parseRedactionRegions(input: string): RedactionRegion[] {
@@ -815,67 +797,6 @@ function parseSplitRangesInput(input: string, totalPages: number): PageRange[] {
   }
 
   return ranges;
-}
-
-async function convertPngToJpeg(
-  pngBytes: Uint8Array,
-  quality: number,
-): Promise<Uint8Array> {
-  const image = new Image();
-  image.src = bytesToDataUrl(pngBytes, "image/png");
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = () => reject(new Error("Unable to decode PNG for JPEG export."));
-  });
-
-  const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Canvas 2D context unavailable for JPEG conversion.");
-  }
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0);
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (value) => {
-        if (value) {
-          resolve(value);
-        } else {
-          reject(new Error("Unable to encode JPEG output."));
-        }
-      },
-      "image/jpeg",
-      quality,
-    );
-  });
-
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-function replaceFileExtension(path: string, extensionWithDot: string): string {
-  return path.replace(/\.[^./]+$/i, extensionWithDot);
-}
-
-function createSafeWritePaths(path: string): { backupPath: string; tempPath: string } {
-  const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return {
-    backupPath: `${path}.pdfluent-backup`,
-    tempPath: `${path}.pdfluent-temp-${nonce}`,
-  };
-}
-
-function createRecoverySnapshotPath(path: string): string {
-  return `${path}.pdfluent-recovery`;
-}
-
-async function removeIfExists(path: string): Promise<void> {
-  if (await exists(path)) {
-    await remove(path);
-  }
 }
 
 async function writeDocumentSafely(
