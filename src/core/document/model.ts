@@ -29,6 +29,12 @@ export interface Page {
   /** Page rotation (0, 90, 180, or 270 degrees) */
   readonly rotation: Rotation;
 
+  /**
+   * The part of user space the renderer draws, [x0, y0, x1, y1] (the CropBox
+   * as the renderer clips it). Absent means the box [0, 0, width, height].
+   */
+  readonly viewBox?: readonly [number, number, number, number];
+
   /** Page content hash for caching purposes */
   readonly contentHash: string;
 

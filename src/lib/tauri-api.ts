@@ -14,6 +14,10 @@ export interface PageInfo {
   index: number;
   width_pt: number;
   height_pt: number;
+  /** Visible box [x0, y0, x1, y1] the renderer draws (S14). */
+  view_box?: [number, number, number, number];
+  /** Clockwise /Rotate: 0, 90, 180 or 270 (S14). */
+  rotation?: number;
 }
 
 export interface DocumentInfo {

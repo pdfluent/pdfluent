@@ -8,6 +8,7 @@
 import React, { useCallback } from 'react';
 import type { FormFieldModelDto } from '../../lib/tauri-api';
 import type { FieldLocalValue } from '../hooks/useFormModel';
+import { pdfRectToView, uprightPageSpace, type PageSpace } from '../geometry/pageSpace';
 
 /**
  * First-class AcroForm overlay: renders interactive HTML inputs over the page
@@ -25,6 +26,11 @@ interface FormOverlayProps {
   fields: FormFieldModelDto[];
   pageIndex: number;
   pageHeightPt: number;
+  /**
+   * The page's visible box and rotation (S14). Without it the page is taken
+   * as upright with its box at the origin, `pageHeightPt` high.
+   */
+  pageSpace?: PageSpace;
   zoom: number;
   /** Optimistic current values keyed by field name. */
   values: Record<string, FieldLocalValue>;
@@ -47,18 +53,9 @@ interface Box {
   height: number;
 }
 
-/** PDF user-space rect [x0,y0,x1,y1] → DOM box (y-flip), scaled by zoom. */
-function boxOf(rect: [number, number, number, number], pageHeightPt: number, zoom: number): Box {
-  const x0 = Math.min(rect[0], rect[2]);
-  const y0 = Math.min(rect[1], rect[3]);
-  const x1 = Math.max(rect[0], rect[2]);
-  const y1 = Math.max(rect[1], rect[3]);
-  return {
-    left: x0 * zoom,
-    top: (pageHeightPt - y1) * zoom,
-    width: (x1 - x0) * zoom,
-    height: (y1 - y0) * zoom,
-  };
+/** PDF user-space rect [x0,y0,x1,y1] → box on the rendered page, scaled by zoom. */
+function boxOf(rect: [number, number, number, number], space: PageSpace, zoom: number): Box {
+  return pdfRectToView(rect, space, zoom);
 }
 
 function fontPx(field: FormFieldModelDto, box: Box, zoom: number): number {
@@ -72,6 +69,7 @@ export function FormOverlay({
   fields,
   pageIndex,
   pageHeightPt,
+  pageSpace,
   zoom,
   values,
   highlight,
@@ -114,18 +112,19 @@ export function FormOverlay({
     opacity: readOnly ? 0.7 : 1,
   });
 
+  const space = pageSpace ?? uprightPageSpace(0, pageHeightPt);
   const elements: React.ReactNode[] = [];
 
   for (const field of fields) {
     const onThisPage = field.widgets.filter(w => w.pageIndex === pageIndex);
     const w0 = onThisPage[0];
     if (!w0) continue;
-    const fpx = fontPx(field, boxOf(w0.rect, pageHeightPt, zoom), zoom);
+    const fpx = fontPx(field, boxOf(w0.rect, space, zoom), zoom);
     const v = values[field.name];
 
     switch (field.kind.type) {
       case 'text': {
-        const box = boxOf(w0.rect, pageHeightPt, zoom);
+        const box = boxOf(w0.rect, space, zoom);
         const strVal = typeof v === 'string' ? v : '';
         const align = field.quadding === 1 ? 'center' : field.quadding === 2 ? 'right' : 'left';
         if (field.kind.multiline) {
@@ -220,7 +219,7 @@ export function FormOverlay({
         for (let wi = 0; wi < onThisPage.length; wi++) {
           const cw = onThisPage[wi];
           if (!cw) continue;
-          const box = boxOf(cw.rect, pageHeightPt, zoom);
+          const box = boxOf(cw.rect, space, zoom);
           elements.push(
             <input
               key={`${field.name}#${wi}`}
@@ -258,7 +257,7 @@ export function FormOverlay({
           // Map this widget back to its option index via on-state.
           const exportValue =
             widget.onState ?? options[field.widgets.indexOf(widget)] ?? '';
-          const box = boxOf(widget.rect, pageHeightPt, zoom);
+          const box = boxOf(widget.rect, space, zoom);
           elements.push(
             <input
               key={`${field.name}#${wi}`}
@@ -293,7 +292,7 @@ export function FormOverlay({
 
       case 'comboBox':
       case 'listBox': {
-        const box = boxOf(w0.rect, pageHeightPt, zoom);
+        const box = boxOf(w0.rect, space, zoom);
         const options = field.kind.options;
         const editable = field.kind.type === 'comboBox' && field.kind.editable;
         const isMultiSelect = field.kind.type === 'listBox' && field.kind.multiSelect;

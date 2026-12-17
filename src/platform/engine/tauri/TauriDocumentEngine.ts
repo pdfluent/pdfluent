@@ -6,6 +6,7 @@
 // See https://pdfluent.com/license for terms.
 
 import { invokeCommand as invoke, reportFallback, describeError } from '../../../lib/commandBridge';
+import { pageGeometryOf, type TauriPageGeometry } from './pageGeometry';
 import { openWithPasswordPrompt, OPEN_CANCELLED } from '../../../viewer/state/passwordPrompt';
 import { openFailureFromRejection } from '../../../viewer/state/openError';
 import i18n from '../../../i18n';
@@ -17,10 +18,8 @@ import { createEmptyDocument } from '../../../core/document';
 
 // ---- Backend response types (snake_case from serde) ----
 
-interface TauriPageInfo {
+interface TauriPageInfo extends TauriPageGeometry {
   index: number;
-  width_pt: number;
-  height_pt: number;
 }
 
 interface TauriDocumentInfo {
@@ -80,8 +79,7 @@ function documentInfoToPdfDocument(info: TauriDocumentInfo, fileName: string, mo
   const base = createEmptyDocument(fileName);
   const pages: Page[] = info.pages.map(p => ({
     index: p.index,
-    size: { width: p.width_pt, height: p.height_pt },
-    rotation: 0 as const,
+    ...pageGeometryOf(p),
     contentHash: '',
     isRendered: false,
     metadata: {

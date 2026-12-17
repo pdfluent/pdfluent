@@ -89,6 +89,7 @@ import { TextInlineEditor, readInlineEditorText } from './components/TextInlineE
 import { TextEditFloatingPill } from './components/TextEditFloatingPill';
 import { FormOverlay } from './components/FormOverlay';
 import { FormBar } from './components/FormBar';
+import { displaySize, pageSpaceOf } from './geometry/pageSpace';
 import { formBarVisible, formInputActive } from './forms/formInputGate';
 import { ScriptConsentBar } from './components/ScriptConsentBar';
 import { XfaBanner, TextEditRejectionNotice, AppErrorToast } from './components/Notices';
@@ -1965,8 +1966,11 @@ export function ViewerApp() {
             // right-to-left UI mirrors the chrome around them, never the pages.
             <div ref={setPageStackEl} className="v3-page-stack" dir="ltr" {...stateDataAttr(annotationInteractionState)}>
               {Array.from({ length: pageCount }, (_, i) => {
-                const pageW = pdfDoc.pages[i]?.size.width ?? 595;
-                const pageH = pdfDoc.pages[i]?.size.height ?? 842;
+                // The page as rendered: its visible box, turned by /Rotate
+                // (S14). Equal to the MediaBox size for an upright page whose
+                // CropBox is the MediaBox.
+                const pageSpace = pageSpaceOf(pdfDoc.pages[i]);
+                const { width: pageW, height: pageH } = displaySize(pageSpace);
                 const inRenderWindow = Math.abs(i - pageIndex) <= renderRadius;
                 const isCurrentPage = i === pageIndex;
                 return (
@@ -2075,6 +2079,7 @@ export function ViewerApp() {
                             unless an annotation tool has pointer priority. */}
                         {formModel.hasForm && !pdfDoc?.xfaDetected && formInputActive(mode, activeAnnotationTool) && (
                           <FormOverlay
+                            pageSpace={pageSpace}
                             fields={formModel.model}
                             pageIndex={i}
                             pageHeightPt={pageH}
@@ -2119,6 +2124,7 @@ export function ViewerApp() {
                             capability-trust flow (ask-on-first-use). */}
                         {linkAnnotations.length > 0 && !activeAnnotationTool && (
                           <LinkOverlay
+                            pageSpace={pageSpace}
                             links={linkAnnotations}
                             pageIndex={i}
                             pageHeightPt={pageH}
