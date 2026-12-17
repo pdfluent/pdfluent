@@ -162,15 +162,22 @@ describe('OrganizeGrid — assembly: export selection', () => {
     expect(gridSource).toContain('data-testid="organize-export-selection-btn"');
   });
 
-  it('opens a save dialog', () => {
-    expect(exportBody).toContain("@tauri-apps/plugin-dialog");
-    expect(exportBody).toContain('save(');
+  // #1143: a path picked in a webview save dialog reaches Rust as an untrusted
+  // string and is held to the safe-roots policy, so any folder outside
+  // Documents/Downloads/Desktop was refused. The save panel is opened in Rust,
+  // which then trusts exactly the path the user picked there.
+  it('lets Rust open the save dialog and export (extract_pages_to_file_dialog)', () => {
+    expect(exportBody).toContain("'extract_pages_to_file_dialog'");
+    expect(exportBody).toContain('pageIndices');
   });
 
-  it('invokes extract_pages_to_file with pageIndices and outputPath', () => {
-    expect(exportBody).toContain("'extract_pages_to_file'");
-    expect(exportBody).toContain('pageIndices');
-    expect(exportBody).toContain('outputPath');
+  it('does not pass a webview-picked path to extract_pages_to_file', () => {
+    expect(exportBody).not.toContain('@tauri-apps/plugin-dialog');
+    expect(exportBody).not.toContain("'extract_pages_to_file'");
+  });
+
+  it('returns quietly when the save dialog is cancelled', () => {
+    expect(exportBody).toMatch(/if \(!outputPath\)/);
   });
 
   it('does NOT call onMarkDirty (current document unchanged)', () => {
