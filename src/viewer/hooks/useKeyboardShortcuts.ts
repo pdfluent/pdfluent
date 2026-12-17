@@ -11,6 +11,12 @@ import type { TextParagraphTarget } from '../text/textInteractionModel';
 import type { FormField } from '../../core/document';
 import { printDocument } from '../state/printFlow';
 import { historyActionForKeyEvent, isTypingTarget, modeForKeyEvent } from './keyTargets';
+import { isTauriRuntime } from '../../lib/tauri-detection';
+import { releaseListener } from '../../lib/releaseListener';
+
+/** Menu ids of the native Edit menu's Select All and Copy (src-tauri/src/lib.rs). */
+export const EDIT_SELECT_ALL_MENU_ID = 'edit_select_all';
+export const EDIT_COPY_MENU_ID = 'edit_copy';
 
 interface UseKeyboardShortcutsProps {
   pageCount: number;
@@ -414,8 +420,8 @@ export function useKeyboardShortcuts({
   }, [mode, formFields, activeFieldIdx, handleFieldNav]);
 
   // ⌘A / Ctrl+A — select the whole document (issue 4295). The DOM selection drawn
-  // below only covers the mounted text layers; what Select All means, and what
-  // ⌘C copies after it, is every page (documentSelectedRef).
+  // by selectWholeDocument only covers the mounted text layers; what Select All
+  // means, and what ⌘C copies after it, is every page (documentSelectedRef).
   useEffect(() => {
     function handleSelectAll(e: KeyboardEvent): void {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'a') return;
@@ -424,24 +430,44 @@ export function useKeyboardShortcuts({
       if (editingTextTargetId) return;
       e.preventDefault();
       documentSelectedRef.current = true;
-      if (typeof document === 'undefined') return;
-      const layers = document.querySelectorAll('.pdf-text-layer');
-      if (layers.length === 0) return;
-      const allSpans = Array.from(layers).flatMap(l => Array.from(l.querySelectorAll('span')));
-      if (allSpans.length === 0) return;
-      const first = allSpans[0]?.firstChild;
-      const last = allSpans[allSpans.length - 1]?.firstChild;
-      if (!first || !last) return;
-      const range = document.createRange();
-      range.setStart(first, 0);
-      range.setEnd(last, last.textContent?.length ?? 0);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
+      drawWholeDocumentSelection();
     }
     window.addEventListener('keydown', handleSelectAll);
     return () => { window.removeEventListener('keydown', handleSelectAll); };
   }, [editingTextTargetId]);
+
+  // Edit > Select All and Edit > Copy in the native menu (S9). They are our own
+  // menu items, not PredefinedMenuItems, so they arrive as `menu-event` and do
+  // what the keys do; inside a field they act on the field.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    function onMenu(id: string): void {
+      if (id === EDIT_SELECT_ALL_MENU_ID) {
+        if (selectAllInFocusedField()) return;
+        if (editingTextTargetIdRef.current) return;
+        documentSelectedRef.current = true;
+        drawWholeDocumentSelection();
+      } else if (id === EDIT_COPY_MENU_ID) {
+        if (copyFromFocusedField()) return;
+        const copyAll = copyDocumentTextRef.current;
+        if (documentSelectedRef.current && copyAll) {
+          void copyAll();
+          return;
+        }
+        copyDomSelection();
+      }
+    }
+    void (async () => {
+      const { listen } = await import('@tauri-apps/api/event');
+      if (cancelled) return;
+      const stop = await listen<string>('menu-event', (event) => { onMenu(event.payload); });
+      if (cancelled) releaseListener(stop);
+      else unlisten = stop;
+    })();
+    return () => { cancelled = true; releaseListener(unlisten); };
+  }, []);
 
   // Backspace / Delete — delete the currently viewed page
   useEffect(() => {
@@ -477,4 +503,63 @@ export function useKeyboardShortcuts({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return canvasContainerRef;
+}
+
+/** Draw a DOM selection over every mounted text layer (the visual half of Select All). */
+function drawWholeDocumentSelection(): void {
+  if (typeof document === 'undefined') return;
+  const layers = document.querySelectorAll('.pdf-text-layer');
+  if (layers.length === 0) return;
+  const allSpans = Array.from(layers).flatMap(l => Array.from(l.querySelectorAll('span')));
+  if (allSpans.length === 0) return;
+  const first = allSpans[0]?.firstChild;
+  const last = allSpans[allSpans.length - 1]?.firstChild;
+  if (!first || !last) return;
+  const range = document.createRange();
+  range.setStart(first, 0);
+  range.setEnd(last, last.textContent?.length ?? 0);
+  const sel = window.getSelection();
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+}
+
+/** The focused field, input, or inline editor, if any. */
+function focusedTypingTarget(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const el = document.activeElement;
+  return el && isTypingTarget(el) ? (el as HTMLElement) : null;
+}
+
+/** Edit > Select All inside a field selects the field's text. Returns whether it did. */
+function selectAllInFocusedField(): boolean {
+  const el = focusedTypingTarget();
+  if (!el) return false;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    el.select();
+  } else {
+    document.execCommand('selectAll');
+  }
+  return true;
+}
+
+/** Edit > Copy inside a field copies the field's selected text. Returns whether it did. */
+function copyFromFocusedField(): boolean {
+  const el = focusedTypingTarget();
+  if (!el) return false;
+  if (document.execCommand('copy')) return true;
+  let text = '';
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    text = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
+  } else {
+    text = window.getSelection()?.toString() ?? '';
+  }
+  if (text) void navigator.clipboard.writeText(text);
+  return true;
+}
+
+/** Copy the ordinary DOM selection, as ⌘C does without Select All. */
+function copyDomSelection(): void {
+  const sel = window.getSelection()?.toString();
+  if (!sel) return;
+  void navigator.clipboard.writeText(sel);
 }
