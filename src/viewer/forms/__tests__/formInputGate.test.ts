@@ -8,8 +8,13 @@
 // #1046: the form bar listed the fields ("click to fill") in modes where the
 // overlay was not mounted, so nothing could be typed. With a one-field
 // AcroForm, the bar shows exactly when the overlay renders an input.
+//
+// The expectations are a fixed table, not the gate itself: the first version
+// of this test derived "typeable" from formInputActive and compared it with
+// formBarVisible, which is formInputActive, so it passed whatever the gate said.
 
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -41,16 +46,31 @@ function overlayHtml(mode: ViewerMode, tool: AnnotationTool): string {
 const modes: ViewerMode[] = ['read', 'review', 'edit', 'sign', 'organize', 'forms', 'protect', 'convert'];
 const tools: AnnotationTool[] = [null, 'highlight', 'ink'];
 
+/** Where a field can be typed into: read and forms mode, with no tool armed. */
+function expectedTypeable(mode: ViewerMode, tool: AnnotationTool): boolean {
+  return (mode === 'read' || mode === 'forms') && tool === null;
+}
+
+const viewerAppSource = readFileSync(new URL('../../ViewerApp.tsx', import.meta.url), 'utf8');
+
 describe('form bar follows the input gate (#1046)', () => {
   it('fixture renders a typeable input in read mode', () => {
     expect(overlayHtml('read', null)).toMatch(/<input[^>]*/);
   });
   for (const mode of modes) {
     for (const tool of tools) {
-      it(`${mode} / ${tool ?? 'no tool'}`, () => {
-        const typeable = /<(input|textarea)\b/.test(overlayHtml(mode, tool));
-        expect(formBarVisible(mode, tool)).toBe(typeable);
+      const want = expectedTypeable(mode, tool);
+      it(`${mode} / ${tool ?? 'no tool'}: ${want ? 'input and bar' : 'neither'}`, () => {
+        expect(/<(input|textarea)\b/.test(overlayHtml(mode, tool))).toBe(want);
+        expect(formBarVisible(mode, tool)).toBe(want);
       });
     }
   }
+
+  it('ViewerApp mounts the overlay and the bar through these gates', () => {
+    const overlayAt = viewerAppSource.indexOf('<FormOverlay');
+    expect(viewerAppSource.slice(overlayAt - 200, overlayAt)).toContain('formInputActive(mode, activeAnnotationTool)');
+    const barAt = viewerAppSource.indexOf('<FormBar');
+    expect(viewerAppSource.slice(barAt - 200, barAt)).toContain('formBarVisible(mode, activeAnnotationTool)');
+  });
 });

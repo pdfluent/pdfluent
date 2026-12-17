@@ -31,6 +31,10 @@ const viewerAppSource = readFileSync(
   new URL('../src/viewer/ViewerApp.tsx', import.meta.url),
   'utf8',
 );
+const formInputGateSource = readFileSync(
+  new URL('../src/viewer/forms/formInputGate.ts', import.meta.url),
+  'utf8',
+);
 
 // ---------------------------------------------------------------------------
 // FormOverlay — field-type coverage
@@ -277,8 +281,11 @@ describe('ViewerApp — first-class form wiring', () => {
     const start = viewerAppSource.indexOf('<FormOverlay');
     expect(start).toBeGreaterThan(-1);
     const preceding = viewerAppSource.slice(Math.max(0, start - 260), start);
-    expect(preceding).toContain("mode === 'read'");
+    // #1046: the mode condition lives in formInputActive (read and forms mode,
+    // no annotation tool), shared with the form bar.
+    expect(preceding).toContain('formInputActive(mode, activeAnnotationTool)');
     expect(preceding).toContain('formModel.hasForm');
+    expect(formInputGateSource).toContain("(mode === 'read' || mode === 'forms') && !activeAnnotationTool");
   });
 
   it('renders the overlay on every page in the window (pageIndex={i})', () => {
@@ -322,7 +329,8 @@ describe('ViewerApp — XFA banner parity', () => {
   it('FormOverlay is suppressed when xfaDetected (no double-render for XFA pages)', () => {
     // XFA pages are already rendered as images; the AcroForm overlay must not
     // render on top of them. The !pdfDoc?.xfaDetected guard prevents this.
-    expect(viewerAppSource).toContain('!pdfDoc?.xfaDetected && !activeAnnotationTool');
+    // An armed annotation tool still suppresses it, via formInputActive (#1046).
+    expect(viewerAppSource).toContain('!pdfDoc?.xfaDetected && formInputActive(mode, activeAnnotationTool)');
   });
 });
 
