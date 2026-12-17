@@ -187,6 +187,31 @@ import {
   removeIfExists,
   replaceFileExtension,
 } from "./app/paths";
+import type {
+  AddImageDialogDraft,
+  AppDialogRequest,
+  AppDialogResult,
+  AppDialogState,
+  ExportEncryptedCopyDialogDraft,
+  ExportImagesDialogDraft,
+  ImportEncryptedCopyDialogDraft,
+  ProtectDialogDraft,
+  RedactionDialogDraft,
+  RemoveImageAreaDialogDraft,
+  SignDialogDraft,
+  WatermarkDialogDraft,
+} from "./app/dialogDrafts";
+import {
+  createDefaultAddImageDialogDraft,
+  createDefaultExportEncryptedCopyDialogDraft,
+  createDefaultExportImagesDialogDraft,
+  createDefaultImportEncryptedCopyDialogDraft,
+  createDefaultProtectDialogDraft,
+  createDefaultRedactionDialogDraft,
+  createDefaultRemoveImageAreaDialogDraft,
+  createDefaultSignDialogDraft,
+  createDefaultWatermarkDialogDraft,
+} from "./app/dialogDrafts";
 
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 5.0;
@@ -234,191 +259,6 @@ interface OcrRunPreset {
   preprocessMode?: OcrPreprocessMode;
   manualSteps?: string[];
   forceOnTextPages?: boolean;
-}
-
-type AppDialogMode = "prompt" | "confirm" | "alert";
-
-interface AppDialogRequest {
-  mode: AppDialogMode;
-  title: string;
-  description?: string;
-  defaultValue?: string;
-  placeholder?: string;
-  inputType?: "text" | "password";
-  confirmLabel?: string;
-  cancelLabel?: string;
-}
-
-interface AppDialogState {
-  mode: AppDialogMode;
-  title: string;
-  description: string;
-  value: string;
-  placeholder: string;
-  inputType: "text" | "password";
-  confirmLabel: string;
-  cancelLabel: string;
-}
-
-interface AppDialogResult {
-  confirmed: boolean;
-  value: string;
-}
-
-interface SignDialogDraft {
-  certPath: string;
-  password: string;
-  signerName: string;
-  reason: string;
-  location: string;
-  contactInfo: string;
-  x: string;
-  y: string;
-  width: string;
-  height: string;
-}
-
-function createDefaultSignDialogDraft(): SignDialogDraft {
-  return {
-    certPath: "",
-    password: "",
-    signerName: "PDFluent Signer",
-    reason: "Approved",
-    location: "EU",
-    contactInfo: "",
-    x: "36",
-    y: "36",
-    width: "220",
-    height: "70",
-  };
-}
-
-interface ProtectDialogDraft {
-  userPassword: string;
-  ownerPassword: string;
-}
-
-function createDefaultProtectDialogDraft(): ProtectDialogDraft {
-  return {
-    userPassword: "",
-    ownerPassword: "",
-  };
-}
-
-interface WatermarkDialogDraft {
-  text: string;
-  opacity: string;
-  rotationDegrees: string;
-  fontSize: string;
-}
-
-function createDefaultWatermarkDialogDraft(): WatermarkDialogDraft {
-  return {
-    text: "CONFIDENTIAL",
-    opacity: "0.2",
-    rotationDegrees: "30",
-    fontSize: "42",
-  };
-}
-
-interface AddImageDialogDraft {
-  imagePath: string;
-  x: string;
-  y: string;
-  width: string;
-  height: string;
-  opacity: string;
-  rotationDegrees: string;
-  layerOrder: "front" | "back";
-}
-
-function createDefaultAddImageDialogDraft(): AddImageDialogDraft {
-  return {
-    imagePath: "",
-    x: "36",
-    y: "36",
-    width: "220",
-    height: "160",
-    opacity: "1",
-    rotationDegrees: "0",
-    layerOrder: "front",
-  };
-}
-
-interface RemoveImageAreaDialogDraft {
-  x: string;
-  y: string;
-  width: string;
-  height: string;
-}
-
-function createDefaultRemoveImageAreaDialogDraft(): RemoveImageAreaDialogDraft {
-  return {
-    x: "36",
-    y: "36",
-    width: "220",
-    height: "160",
-  };
-}
-
-interface RedactionDialogDraft {
-  regions: string;
-}
-
-function createDefaultRedactionDialogDraft(): RedactionDialogDraft {
-  return {
-    regions: "36,36,220,24,REDACTED",
-  };
-}
-
-interface ExportEncryptedCopyDialogDraft {
-  outputPath: string;
-  passphrase: string;
-  confirmPassphrase: string;
-}
-
-function createDefaultExportEncryptedCopyDialogDraft(
-  filePath: string | null,
-): ExportEncryptedCopyDialogDraft {
-  return {
-    outputPath: filePath ? filePath.replace(/\.pdf$/i, ".pdfluent.enc") : "",
-    passphrase: "",
-    confirmPassphrase: "",
-  };
-}
-
-interface ImportEncryptedCopyDialogDraft {
-  encryptedPath: string;
-  outputPath: string;
-  passphrase: string;
-}
-
-function createDefaultImportEncryptedCopyDialogDraft(): ImportEncryptedCopyDialogDraft {
-  return {
-    encryptedPath: "",
-    outputPath: "",
-    passphrase: "",
-  };
-}
-
-type ExportImageFormat = "png" | "jpg";
-
-interface ExportImagesDialogDraft {
-  format: ExportImageFormat;
-  scale: string;
-  jpegQuality: string;
-  outputPath: string;
-}
-
-function createDefaultExportImagesDialogDraft(
-  filePath: string | null,
-): ExportImagesDialogDraft {
-  return {
-    format: "png",
-    scale: "2",
-    jpegQuality: "0.9",
-    outputPath: filePath ? replaceFileExtension(filePath, ".png") : "",
-  };
 }
 
 function getViewStateKey(filePath: string): string {
