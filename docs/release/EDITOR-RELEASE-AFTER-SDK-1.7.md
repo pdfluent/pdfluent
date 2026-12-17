@@ -165,6 +165,44 @@ object selection overlay and the click-to-user-space mapping in
 `PageCanvas.tsx` still use the upright formula, and the text in a field on a
 rotated page is not turned with the page.
 
+### Slices S9 and S11 on `claude/cloud-editor-s9` (2026-12-17)
+
+Cut from `claude/cloud-editor-s14` at `2948939`. S9 first, because both
+touch `src-tauri/src/lib.rs`.
+
+- `9551016` (S9) Edit > Copy and Edit > Select All are ordinary menu items
+  (`edit_copy`, `edit_select_all`, same accelerators) in place of
+  `PredefinedMenuItem::copy`/`select_all`. They reach the webview as
+  `menu-event`; `useKeyboardShortcuts` answers them as it answers the keys,
+  so Select All marks the whole-document selection and Copy after it calls
+  `copyDocumentText`. In a focused field or the inline editor they act on
+  the field. Cut and Paste stay predefined.
+- `dbc97a2` (S11) `build.rs` reads the `pdf-engine` version from
+  `Cargo.lock` into `PDF_ENGINE_VERSION`; the new `get_sdk_version` command
+  (`src-tauri/src/sdk_version.rs`, registered in `lib.rs`) returns it, and the
+  Tauri capability profile reports it (`unknown` until the backend answers,
+  in place of the old hard-coded `1.0.0`).
+
+Tests first: `src/viewer/hooks/__tests__/useKeyboardShortcuts.menuEdit.test.ts`
+drives the real hook with menu events (6 behaviour cases, all failing before
+the fix, plus one holding the menu ids in `lib.rs` and the hook together);
+`src/core/__tests__/engineVersion.test.ts` (3 cases, all failing before)
+checks that `engineVersion` comes from the backend and equals the
+`pdf-engine` version in `Cargo.lock`. A Rust unit test compares the command's
+answer with `Cargo.lock`.
+
+| Check | Result on `claude/cloud-editor-s9` |
+|---|---|
+| `npm run build`, `npm run typecheck`, `npm run lint` | pass |
+| `npx vitest run` | 8,880 pass, 92 fail (8,974 total): the same 92 failures as `claude/cloud-editor-s14` in this container (8,870 pass, 92 fail), no new failure |
+| `cargo clippy --all-targets -- -D warnings` | pass |
+| `cargo test --no-fail-fast` | lib 290 pass (including the new `sdk_version` test); 76 integration tests in 19 targets fail, every one on a missing private fixture (`tests/golden` is not in this checkout) |
+
+**OWNER**: S9 needs the manual macOS check in section 4 step 6. Also check
+Cmd+C and Edit > Copy inside a form field: with the custom item, copying in a
+field goes through `document.execCommand('copy')` with a clipboard fallback
+instead of the native `copy:` action.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -181,9 +219,9 @@ or more.
 | **S6** #1044 Linux packaging | `src-tauri/tauri.conf.json` (`bundle.linux` only), new `packaging/linux/**`, `docs/CI_DESKTOP_PLATFORMS.md` | `npm run tauri build -- --bundles deb,appimage` on Ubuntu 24.04 produces both, and the AppImage opens a PDF | M |
 | **S7** #1023 quality suite: measure open/render and Office export | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
 | **S8** name the PKCS#12 failure in the Sign panel | `src-tauri/src/pdf_engine.rs` (the `sign` path only), `src/i18n/**` sign strings, the Sign panel component | A new Rust test: a p12 with an unsupported MAC returns the engine's reason, not "Failed to load PKCS#12 certificate". A wrong password still says wrong password. | S |
-| **S9** Select All and Copy from the native Edit menu (#4295 follow-up) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
+| **S9** Select All and Copy from the native Edit menu (#4295 follow-up) (**done** on `claude/cloud-editor-s9`, `9551016`; manual macOS check is an **OWNER** step, section 4 step 6) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
 | **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) | `src/viewer/components/PageCanvas.tsx`, `src/viewer/components/TextLayer.tsx` | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
-| **S11** report the real SDK version | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
+| **S11** report the real SDK version (**done** on `claude/cloud-editor-s9`, `dbc97a2`) | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
 | **S12** rustfmt config and format pass | new `src-tauri/rustfmt.toml`, then `cargo fmt` over `src-tauri/**/*.rs` (touches everything, so run it last, after all other slices) | `cargo fmt --check` exits 0 and `cargo test` is unchanged | S |
 | **S14** #1046 rest: form fields and links on rotated or cropped pages (**done** on `claude/cloud-editor-s14`, `6da672d` and `08f8563`) | `src-tauri/src/pdf_engine.rs` (`PageInfo`), the page model and its Tauri mapping, new `src/viewer/geometry/pageSpace.ts`, `FormOverlay.tsx`, `LinkOverlay.tsx`, `ViewerApp.tsx` | Overlays sit on the widget on a page with `/Rotate` 90, 180 or 270 and on a page whose CropBox does not start at the origin | M |
 | **S15** the other overlays on rotated or cropped pages | `TextLayer.tsx`, `AnnotationOverlay.tsx`, `ObjectSelectionOverlay.tsx`, `PageCanvas.tsx` (pointer to user space), `textHoverHitTest.ts`, `FormOverlay.tsx` (turn the field text) | The pageSpace table extended to text spans, a highlight and a click on a rotated and a cropped page; first check which space the engine's text spans are in | M |
@@ -224,6 +262,7 @@ decision that a cloud job does not have.
    - Organize, select pages, export the selection: the save dialog opens and the file is written (#1143).
    - Open a form in Edit or Review mode: no form bar; back in Read mode the bar and the fields are there (#1046).
    - Drag a selection from one page into the next without visiting the second page first: both pages' text is selected (#4296).
+   - S9: Edit > Select All then Edit > Copy on a 10-page PDF pastes all 10 pages; Cmd+C and Edit > Copy inside a form field still copy the field's selected text.
    - S14: open a form whose pages are rotated (90, 180, 270) or cropped; each field's input and each link sits on its widget, and the rotated pages are not stretched.
    - Fill an XFA form, save, reopen, and the value is still there.
 7. Claims: update `docs/SHIPPED.json`, the store listing (`docs/app-store-metadata.md`,
