@@ -212,40 +212,43 @@ import {
   createDefaultSignDialogDraft,
   createDefaultWatermarkDialogDraft,
 } from "./app/dialogDrafts";
+import type {
+  ViewMode,
+} from "./app/viewState";
+import {
+  persistViewState,
+  readViewState,
+} from "./app/viewState";
+import {
+  DEFAULT_SCALE,
+  MAX_SCALE,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SCALE,
+  MIN_SIDEBAR_WIDTH,
+  SCALE_STEP,
+  SIDEBAR_WIDTH_STEP,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+  calculateFitToWidthScale,
+  clampSidebarWidth,
+  readSidebarWidth,
+} from "./app/layout";
 
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 5.0;
-const SCALE_STEP = 0.25;
-const DEFAULT_SCALE = 1.5;
+// Re-exported: tests and callers import these from the shell module.
+export { calculateFitToWidthScale };
+
 const DEFAULT_VIEW_MODE: ViewMode = "continuous";
-const MIN_SIDEBAR_WIDTH = 148;
-const MAX_SIDEBAR_WIDTH = 232;
-const SIDEBAR_WIDTH_STEP = 14;
-const DEFAULT_SIDEBAR_WIDTH = 170;
-const SIDEBAR_WIDTH_STORAGE_KEY = "pdfluent:sidebar-width";
 const SIDEBAR_VISIBLE_STORAGE_KEY = "pdfluent:sidebar-visible";
 const FORM_PANEL_VISIBLE_STORAGE_KEY = "pdfluent:form-panel-visible";
 const COMMENTS_PANEL_VISIBLE_STORAGE_KEY = "pdfluent:comments-panel-visible";
 const RECENT_FILES_STORAGE_KEY = "pdfluent:recent-files";
 const RECENT_FILES_LIMIT = 10;
 const MUTATION_HISTORY_LIMIT = 40;
-const FORM_PANEL_WIDTH_PX = 300;
-const COMMENTS_PANEL_WIDTH_PX = 320;
-const ADMIN_PANEL_WIDTH_PX = 300;
-const FIT_WIDTH_VIEWER_GUTTER_PX = 72;
 
-type ViewMode = "single" | "continuous";
 type PlatformTheme = "mac" | "windows" | "other";
 
 interface SearchMatch {
   pageIndex: number;
   lineIndex: number;
-}
-
-interface PersistedViewState {
-  currentPage: number;
-  scale: number;
-  viewMode: ViewMode;
 }
 
 interface MutationHistoryEntry {
@@ -259,70 +262,6 @@ interface OcrRunPreset {
   preprocessMode?: OcrPreprocessMode;
   manualSteps?: string[];
   forceOnTextPages?: boolean;
-}
-
-function getViewStateKey(filePath: string): string {
-  return `pdfluent:view-state:${encodeURIComponent(filePath)}`;
-}
-
-function isViewMode(value: unknown): value is ViewMode {
-  return value === "single" || value === "continuous";
-}
-
-function clampSidebarWidth(value: number): number {
-  if (!Number.isFinite(value)) return DEFAULT_SIDEBAR_WIDTH;
-  return Math.max(MIN_SIDEBAR_WIDTH, Math.min(value, MAX_SIDEBAR_WIDTH));
-}
-
-interface FitWidthScaleInput {
-  pageWidthPt: number;
-  viewportWidthPx: number;
-  sidebarVisible: boolean;
-  sidebarWidthPx: number;
-  formPanelVisible: boolean;
-  hasFormPanel: boolean;
-  commentsPanelVisible: boolean;
-  hasCommentsPanel: boolean;
-  adminPanelVisible: boolean;
-}
-
-export function calculateFitToWidthScale(input: FitWidthScaleInput): number {
-  if (!Number.isFinite(input.pageWidthPt) || input.pageWidthPt <= 0) {
-    return 1;
-  }
-
-  const sidebarWidth = input.sidebarVisible ? Math.max(0, input.sidebarWidthPx) : 0;
-  const formPanelWidth =
-    input.formPanelVisible && input.hasFormPanel ? FORM_PANEL_WIDTH_PX : 0;
-  const commentsPanelWidth =
-    input.commentsPanelVisible && input.hasCommentsPanel ? COMMENTS_PANEL_WIDTH_PX : 0;
-  const adminPanelWidth = input.adminPanelVisible ? ADMIN_PANEL_WIDTH_PX : 0;
-  const reservedWidth =
-    sidebarWidth +
-    formPanelWidth +
-    commentsPanelWidth +
-    adminPanelWidth +
-    FIT_WIDTH_VIEWER_GUTTER_PX;
-  const availableViewerWidth = Math.max(240, input.viewportWidthPx - reservedWidth);
-  const nextScale = availableViewerWidth / input.pageWidthPt;
-
-  if (!Number.isFinite(nextScale) || nextScale <= 0) {
-    return 1;
-  }
-
-  return Math.max(MIN_SCALE, Math.min(nextScale, MAX_SCALE));
-}
-
-function readSidebarWidth(): number {
-  try {
-    const raw = localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
-    if (!raw) return DEFAULT_SIDEBAR_WIDTH;
-
-    const parsed = Number.parseInt(raw, 10);
-    return clampSidebarWidth(parsed);
-  } catch {
-    return DEFAULT_SIDEBAR_WIDTH;
-  }
 }
 
 function readSidebarVisible(): boolean {
@@ -457,43 +396,6 @@ export function matchesRedoShortcut(
     matchesPrimaryShortcut(platformTheme, event, "y") ||
     matchesPrimaryShortcut(platformTheme, event, "z", { shift: true })
   );
-}
-
-function readViewState(filePath: string): PersistedViewState | null {
-  try {
-    const raw = localStorage.getItem(getViewStateKey(filePath));
-    if (!raw) return null;
-
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-
-    const candidate = parsed as Record<string, unknown>;
-    const currentPage = candidate.currentPage;
-    const scale = candidate.scale;
-    const viewMode = candidate.viewMode;
-
-    if (
-      typeof currentPage !== "number" ||
-      !Number.isFinite(currentPage) ||
-      typeof scale !== "number" ||
-      !Number.isFinite(scale) ||
-      !isViewMode(viewMode)
-    ) {
-      return null;
-    }
-
-    return {
-      currentPage,
-      scale,
-      viewMode,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function persistViewState(filePath: string, state: PersistedViewState): void {
-  localStorage.setItem(getViewStateKey(filePath), JSON.stringify(state));
 }
 
 function parseNumberInput(value: string | null, fallback: number): number {
