@@ -40,7 +40,7 @@ Classes:
 | #4296 text selection disappears when scrolling | blocker | fixed | `7686aa1`, `7ea4d25`, `86a6d10` | The basic edit interaction was visibly broken. Spans are now cached per page, per document and per page revision, and a page change no longer clears the selection. The selection is also kept in document coordinates and put back when its text layer remounts, and every page in the render window gets its spans. |
 | #1290 `list_page_images` toast after undoing Add PDF | should-fix | fixed | `0c3c1c6` | An error toast after a plain undo. |
 | #1143 export-selection save dialog | should-fix | fixed | `15c72e8` | The save dialog for exporting selected pages now opens in Rust. |
-| #1046 form fields on pages where they cannot be filled | should-fix | partly fixed | `76d4b6c`, `65ac516` | The form bar no longer offers fields in modes where they take no input. Fields on rotated or cropped pages are still misplaced: slice S14. |
+| #1046 form fields on pages where they cannot be filled | should-fix | fixed for forms and links (branch `claude/cloud-editor-s14`) | `76d4b6c`, `65ac516`, `6da672d`, `08f8563` | The form bar no longer offers fields in modes where they take no input. On `claude/cloud-editor-s14`, form fields and links sit on their widgets on rotated and cropped pages (slice S14). The text layer, annotation and selection overlays still assume an upright page: slice S15. |
 | SDK 1.7: XFA script ids are now qualified SOM paths | blocker | adapted | `370bad0` | Users would have seen `order[0].lines[0].total[0]` in the notice. It now shows `total`. |
 | SDK 1.7: `time` crate below 0.3.48 fails to compile | blocker | adapted | `370bad0` | `pdfluent-lopdf` uses format-description v3. Cargo.lock now has `time` 0.3.55. |
 | SDK 1.7: XFA fill does not persist on `xfa-bda32eb1_pdf_0008.pdf` | **blocker** | **open (engine)** | none | Data loss. `commit_xfa_field_value` reports `persisted_to_datasets = true`, but the value is empty in the model straight after the commit and after save and reopen. This happens on plain fields too (`incident.Page1.ncaReportNo`). It passes at the old pin `bd658c93d` and fails at `78a52493f`. The other two forms in `tests/xfa_fill_release.rs` pass. Suspects on the train are the datasets writeback commits `b7c46a851`, `a84542d14`, `6948e87da`, `065e8aa50` and `f9618e8ad`. Slice S1. |
@@ -131,6 +131,40 @@ The e2e runs used the container's Chromium (`/opt/pw-browsers/chromium`)
 through a local Playwright config that only sets `executablePath`; it is not
 committed.
 
+### Slice S14 on `claude/cloud-editor-s14` (2026-12-17)
+
+Cut from `claude/cloud-editor-integration` at `91b7810`.
+
+- `6da672d` `PageInfo` reports `view_box` (the CropBox as the renderer clips
+  it, mirroring `pdf-syntax` `Page::base_dimensions`) and `rotation`.
+  `width_pt` and `height_pt` still mean the MediaBox.
+- `08f8563` `src/viewer/geometry/pageSpace.ts` maps user space through that
+  box and rotation. The page model carries both; `ViewerApp` sizes each page
+  as rendered (a rotated page was stretched into its unrotated size before)
+  and hands the page space to `FormOverlay` and `LinkOverlay`.
+
+Tests first: the vitest table in
+`src/viewer/geometry/__tests__/pageSpace.test.ts` (/Rotate 90, 180, 270, a
+CropBox at [50 100 550 750], and that CropBox with /Rotate 90) renders the
+real overlays against hand-computed boxes; 10 of its 26 cases failed before
+the fix, all of them overlay placements. A Rust test renders a known box at
+72 dpi for each rotation and the offset CropBox and checks the renderer paints
+it where the overlay table expects it, so the mapping is held to the renderer
+and not only to itself.
+
+| Check | Result on `claude/cloud-editor-s14` |
+|---|---|
+| `npm run build`, `npm run typecheck`, `npm run lint` | pass |
+| `npx vitest run` | 8,871 pass, 91 fail (8,964 total): no new failure against the integration branch. One release-suite test (`state-across-steps`, a subshell timing case) failed on the integration run and passed here; it is outside this change. |
+| e2e `text-selection-scroll.spec.ts` / `smoke-shell.spec.ts` | 4/4 pass / 1 pass, 3 declared skips |
+| `cargo clippy --all-targets -- -D warnings` | pass |
+| `cargo test --no-fail-fast` (same local fixtures) | 501 pass, the same 10 fail |
+
+Not done in S14, now slice S15: the text layer, the annotation overlay, the
+object selection overlay and the click-to-user-space mapping in
+`PageCanvas.tsx` still use the upright formula, and the text in a field on a
+rotated page is not turned with the page.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -151,7 +185,8 @@ or more.
 | **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) | `src/viewer/components/PageCanvas.tsx`, `src/viewer/components/TextLayer.tsx` | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
 | **S11** report the real SDK version | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
 | **S12** rustfmt config and format pass | new `src-tauri/rustfmt.toml`, then `cargo fmt` over `src-tauri/**/*.rs` (touches everything, so run it last, after all other slices) | `cargo fmt --check` exits 0 and `cargo test` is unchanged | S |
-| **S14** #1046 rest: form fields and links on rotated or cropped pages | `src-tauri/src/pdf_engine.rs` (`PageInfo`), the page model and its Tauri mapping, new `src/viewer/geometry/pageSpace.ts`, `FormOverlay.tsx`, `LinkOverlay.tsx`, `ViewerApp.tsx` | Overlays sit on the widget on a page with `/Rotate` 90, 180 or 270 and on a page whose CropBox does not start at the origin (branch `claude/cloud-editor-s14`) | M |
+| **S14** #1046 rest: form fields and links on rotated or cropped pages (**done** on `claude/cloud-editor-s14`, `6da672d` and `08f8563`) | `src-tauri/src/pdf_engine.rs` (`PageInfo`), the page model and its Tauri mapping, new `src/viewer/geometry/pageSpace.ts`, `FormOverlay.tsx`, `LinkOverlay.tsx`, `ViewerApp.tsx` | Overlays sit on the widget on a page with `/Rotate` 90, 180 or 270 and on a page whose CropBox does not start at the origin | M |
+| **S15** the other overlays on rotated or cropped pages | `TextLayer.tsx`, `AnnotationOverlay.tsx`, `ObjectSelectionOverlay.tsx`, `PageCanvas.tsx` (pointer to user space), `textHoverHitTest.ts`, `FormOverlay.tsx` (turn the field text) | The pageSpace table extended to text spans, a highlight and a click on a rotated and a cropped page; first check which space the engine's text spans are in | M |
 | **S13** version bump and release notes | `package.json`, `src-tauri/Cargo.toml` (`version` only), `src-tauri/tauri.conf.json` (`version`), new `docs/release-notes/<version>.md` | The versions agree, and the release notes list 4295, 4296, 1139, J-77 and the SDK 1.7 changes | S |
 
 ## 4. Release checklist
@@ -189,6 +224,7 @@ decision that a cloud job does not have.
    - Organize, select pages, export the selection: the save dialog opens and the file is written (#1143).
    - Open a form in Edit or Review mode: no form bar; back in Read mode the bar and the fields are there (#1046).
    - Drag a selection from one page into the next without visiting the second page first: both pages' text is selected (#4296).
+   - S14: open a form whose pages are rotated (90, 180, 270) or cropped; each field's input and each link sits on its widget, and the rotated pages are not stretched.
    - Fill an XFA form, save, reopen, and the value is still there.
 7. Claims: update `docs/SHIPPED.json`, the store listing (`docs/app-store-metadata.md`,
    `tests/store-listing-truth.test.ts`) and any SDK version claim (S11). Do not
