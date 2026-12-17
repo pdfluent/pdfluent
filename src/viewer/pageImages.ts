@@ -87,3 +87,26 @@ export function newlyPlacedImage(
 ): Annotation | undefined {
   return after.find(a => a.type === 'stamp' && a.name === 'Image' && a.pageIndex === pageIndex && !before.has(a.id));
 }
+
+/**
+ * The background refresh of one page's images (issue 1290).
+ *
+ * Nobody asked for it, so it never toasts: Undo after Add PDF removes the page
+ * the viewer may still be refreshing, and an error toast for an operation that
+ * has become moot stayed on screen until closed by hand. A page past the end is
+ * skipped; any other failure is logged. Resolves with null when nothing was read.
+ */
+export async function fetchPageImages(
+  page: number,
+  pageCount: () => number,
+  invoke: (command: 'list_page_images', args: { pageIndex: number }) => Promise<PageImageInfo[]>,
+  log: (message: string) => void,
+): Promise<PageImageInfo[] | null> {
+  if (page < 0 || page >= pageCount()) return null;
+  try {
+    return await invoke('list_page_images', { pageIndex: page });
+  } catch (err) {
+    log(`command list_page_images failed for page ${page}: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  }
+}
