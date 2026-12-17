@@ -34,6 +34,11 @@ export const ALLOWED: Record<string, { calls: number; reason: string }> = {
     reason:
       'A unit test only (`granted_path_only`): it runs the test binary again under `/usr/bin/sandbox-exec` with a profile that grants one path, to prove a save works with the access the Mac sandbox gives after a Save As. Nothing in the app calls it.',
   },
+  'src-tauri/src/pdf_engine.rs': {
+    calls: 1,
+    reason:
+      'Unit tests only (#1139): runs the `openssl` command line to make a fresh OpenSSL 3 default PKCS#12 export (AES-256-CBC, SHA-256 MAC) to sign with. Inside `mod tests`; nothing in the app calls it.',
+  },
   'src-tauri/src/ocr.rs': {
     calls: 1,
     reason:

@@ -9381,6 +9381,97 @@ mod tests {
         let _ = std::fs::remove_file(&cert);
     }
 
+    // #1139, the export made fresh rather than read from a committed fixture:
+    // whatever OpenSSL 3 defaults to today is what a user's certificate is. The
+    // test runs the `openssl` command line (OpenSSL 3; `OPENSSL_BIN` points at
+    // another binary, e.g. Homebrew's on a Mac whose /usr/bin/openssl is
+    // LibreSSL). It fails rather than skips when that is missing: a skip would
+    // read as a pass.
+    fn openssl3(args: &[&str]) -> std::process::Output {
+        let bin = std::env::var("OPENSSL_BIN").unwrap_or_else(|_| "openssl".to_string());
+        let out = std::process::Command::new(&bin)
+            .args(args)
+            .output()
+            .unwrap_or_else(|e| panic!("this test needs the OpenSSL 3 command line ({bin}): {e}"));
+        assert!(
+            out.status.success(),
+            "openssl {args:?} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        out
+    }
+
+    /// A self-signed pair exported as PKCS#12 with OpenSSL 3's defaults; checks
+    /// that the export really is AES-256-CBC with a SHA-256 MAC.
+    fn fresh_openssl3_p12(tag: &str, password: &str) -> std::path::PathBuf {
+        let version = openssl3(&["version"]);
+        let version = String::from_utf8_lossy(&version.stdout).to_string();
+        assert!(version.starts_with("OpenSSL 3"), "needs OpenSSL 3, found: {version}");
+        let dir = op_tmp(&format!("fresh-openssl3-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("mk cert dir");
+        let key = dir.join("k.pem");
+        let crt = dir.join("c.pem");
+        let p12 = dir.join("signer.p12");
+        let (key_s, crt_s, p12_s) = (
+            key.to_str().unwrap(),
+            crt.to_str().unwrap(),
+            p12.to_str().unwrap(),
+        );
+        openssl3(&[
+            "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key_s, "-out", crt_s,
+            "-days", "2", "-subj", "/CN=PDFluent Fresh Test Signer",
+        ]);
+        let pass_out = format!("pass:{password}");
+        openssl3(&[
+            "pkcs12", "-export", "-inkey", key_s, "-in", crt_s, "-out", p12_s, "-passout",
+            &pass_out, "-name", "PDFluent Fresh Test Signer",
+        ]);
+        let info = openssl3(&["pkcs12", "-info", "-noout", "-in", p12_s, "-passin", &pass_out]);
+        let info = format!(
+            "{}{}",
+            String::from_utf8_lossy(&info.stdout),
+            String::from_utf8_lossy(&info.stderr)
+        );
+        assert!(info.contains("MAC: sha256"), "expected a SHA-256 MAC: {info}");
+        assert!(info.contains("AES-256-CBC"), "expected AES-256-CBC: {info}");
+        p12
+    }
+
+    #[test]
+    fn op_sign_with_a_fresh_openssl3_default_export_verifies() {
+        let cert = fresh_openssl3_p12("sign", "fresh-pass");
+        let out = op_tmp(&format!("op_sign_fresh_openssl3-{}.pdf", std::process::id()));
+        let _ = std::fs::remove_file(&out);
+        let mut doc = sample_doc();
+        doc.sign(cert.to_str().unwrap(), "fresh-pass", "fresh OpenSSL 3 export", out.to_str().unwrap())
+            .expect("a fresh OpenSSL 3 default PKCS#12 signs");
+        let reopened = OpenDocument::open(out.to_str().unwrap()).expect("reopen the signed file");
+        let after = reopened.verify_signatures();
+        assert_eq!(after.len(), 1);
+        assert!(after[0].valid, "the signature does not verify: {}", after[0].status);
+        let _ = std::fs::remove_file(&out);
+        let _ = std::fs::remove_dir_all(cert.parent().unwrap());
+    }
+
+    #[test]
+    fn op_sign_with_a_fresh_openssl3_export_and_the_wrong_password_fails_cleanly() {
+        let cert = fresh_openssl3_p12("wrongpw", "fresh-pass");
+        let out = op_tmp(&format!("op_sign_fresh_openssl3_wrong-{}.pdf", std::process::id()));
+        let _ = std::fs::remove_file(&out);
+        let mut doc = sample_doc();
+        // A panic in the PKCS#12 parser (the SDK 1.1 failure on these files)
+        // would abort the test here instead of returning an error.
+        let err = doc
+            .sign(cert.to_str().unwrap(), "not-the-password", "", out.to_str().unwrap())
+            .expect_err("a wrong certificate password must fail");
+        assert!(
+            err.contains("PKCS#12"),
+            "the message must name the certificate as the problem, got: {err}"
+        );
+        assert!(!out.exists(), "a failed signature must not leave a file behind");
+        let _ = std::fs::remove_dir_all(cert.parent().unwrap());
+    }
+
     #[test]
     fn op_sign_with_the_wrong_password_fails_and_writes_nothing() {
         let mut doc = sample_doc();
