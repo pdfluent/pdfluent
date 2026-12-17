@@ -153,6 +153,31 @@ back by itself and a `cargo-test` job died with the VM). So `wsl-2` is also
 Queued jobs wait until the runners are started again; GitHub drops a job after
 24 hours in the queue.
 
+## Linux: packaged, not gated (#1044)
+
+Linux is not a shipping platform (owner decision 18-10) and has no job here.
+What exists is a build and a check that anyone can run on Ubuntu 24.04, kept in
+`packaging/linux/` (see its README):
+
+1. `packaging/linux/install-build-deps.sh` (WebKitGTK 4.1, GTK 3, patchelf,
+   xvfb).
+2. `npm run tauri build -- --bundles deb,appimage`. Both bundles are written;
+   the command then exits 1 unless `TAURI_SIGNING_PRIVATE_KEY` is set, because
+   `createUpdaterArtifacts` wants to sign them. With a key it exits 0.
+3. `packaging/linux/smoke-appimage.sh <AppImage> <pdf>`: under `xvfb-run`, in a
+   throwaway `HOME`, waits for `open_pdf: document parsed OK` and
+   `perf first_paint` in the app's log. The same script takes the installed
+   `/usr/bin/pdfluent-desktop` to check the `.deb`.
+
+`bundle.linux` in `tauri.conf.json` points the deb (and so the AppImage) at
+`packaging/linux/pdfluent.desktop`, which passes the file to the app (`%F`);
+Tauri's default entry did not. A Linux build has no bundled OCR: the OCR
+manifest names no Linux platform.
+
+If Linux ever becomes a gate, the job is steps 1 to 3 on `OUR_RUNNER`, with
+`continue-on-error` kept until the owner says otherwise
+(`tests/ci-github-actions-parity.test.ts` holds Linux non-gating).
+
 ## S5, the UI walk: what it takes per platform
 
 S5 compares `docs/UI_REGISTER.md` (130 walkable controls) against the running

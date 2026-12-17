@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec={{exec}} %F
+TryExec={{exec}}
+Icon={{icon}}
+StartupWMClass={{exec}}
+Terminal=false
+Categories=Office;Viewer;
+Keywords=PDF;Document;Form;Sign;Annotate;
+{{#if mime_type}}
+MimeType={{mime_type}};
+{{/if}}

@@ -85,12 +85,9 @@
     },
     "linux": {
       "deb": {
-        "depends": [
-          "libwebkit2gtk-4.1-0",
-          "libgtk-3-0"
-        ],
         "section": "office",
-        "priority": "optional"
+        "priority": "optional",
+        "desktopTemplate": "../packaging/linux/pdfluent.desktop"
       },
       "appimage": {
         "bundleMediaFramework": false
