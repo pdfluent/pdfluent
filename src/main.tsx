@@ -88,6 +88,10 @@ import("./lib/commandBridge")
   })
   .catch(() => { /* browser/test runtime — no Tauri IPC */ });
 
+// The engine version the capability profile reports (S11). Asked after the
+// ping above; loadEngineVersion never rejects.
+void import("./core/capabilities/profiles").then(({ loadEngineVersion }) => loadEngineVersion());
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {/* CrashReporter is a SIBLING of the boundary: the boundary unmounts its

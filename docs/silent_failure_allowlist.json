@@ -312,6 +312,13 @@
       "reason": "reading the id out of the 202 response. The report has been accepted at this point; the id is only used for a follow-up the user never sees."
     },
     {
+      "file": "src/core/capabilities/profiles.ts",
+      "kind": "silent-catch",
+      "code": "} catch {",
+      "count": 1,
+      "reason": "loadEngineVersion (S11): the startup question which pdf-engine version the backend links. Outside Tauri there is no backend; a failure leaves engineVersion at 'unknown', which says so instead of inventing a number, and nothing the user asked for depends on it."
+    },
+    {
       "file": "src/main.tsx",
       "kind": "silent-rejection",
       "code": ".catch(() => { /* browser/test runtime — no Tauri IPC */ });",

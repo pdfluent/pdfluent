@@ -23,7 +23,8 @@ describe('Capability Registry', () => {
 
       expect(registry.runtime).toBe('tauri');
       expect(registry.engine).toBe('xfa-sdk');
-      expect(registry.engineVersion).toBe('1.0.0');
+      // Until the backend answers (S11, engineVersion.test.ts) it is unknown.
+      expect(registry.engineVersion).toBe('unknown');
     });
 
     it('should support all PDF operations', () => {

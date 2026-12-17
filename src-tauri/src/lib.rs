@@ -31,6 +31,7 @@ mod recovery;
 #[cfg(test)]
 mod pdfa_export_guard;
 mod sdk_facade;
+mod sdk_version;
 // The guard's callers are the interactive XFA commit (`xfa-interactive`) and the
 // AcroForm recalculation: the pinned engine revision has neither, so a default
 // build has the module and no caller yet.
@@ -4024,6 +4025,7 @@ pub fn run() {
         })
         .manage(PendingOpen(Mutex::new(cli_pending)))
         .invoke_handler(tauri::generate_handler![
+            sdk_version::get_sdk_version,
             frontend_ready,
             frontend_heartbeat,
             frontend_log,

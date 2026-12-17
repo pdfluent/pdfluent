@@ -20,6 +20,40 @@ import type {
 import { detectRuntime } from '../types';
 
 // ---------------------------------------------------------------------------
+// Engine (SDK) version, reported by the backend
+// ---------------------------------------------------------------------------
+
+/** What engineVersion says before the backend has answered, or when it cannot. */
+export const ENGINE_VERSION_UNKNOWN = 'unknown';
+
+let backendEngineVersion: string | null = null;
+
+/**
+ * Ask the backend which pdf-engine version this build links
+ * (`get_sdk_version`, src-tauri/src/sdk_version.rs) and remember it for
+ * every TauriCapabilityRegistry. Resolves to ENGINE_VERSION_UNKNOWN when the
+ * backend cannot be reached; never throws.
+ */
+export async function loadEngineVersion(): Promise<string> {
+  try {
+    const { invokeQuietly } = await import('../../lib/commandBridge');
+    const version = await invokeQuietly<string>('get_sdk_version');
+    if (typeof version === 'string' && version.length > 0) {
+      backendEngineVersion = version;
+      return version;
+    }
+  } catch {
+    // Not in Tauri, or the command failed: the version stays unknown.
+  }
+  return backendEngineVersion ?? ENGINE_VERSION_UNKNOWN;
+}
+
+/** Forget the backend's answer. Tests only. */
+export function resetEngineVersionForTests(): void {
+  backendEngineVersion = null;
+}
+
+// ---------------------------------------------------------------------------
 // Base Capability Registry Implementation
 // ---------------------------------------------------------------------------
 
@@ -207,7 +241,10 @@ abstract class BaseCapabilityRegistry implements CapabilityRegistry {
 export class TauriCapabilityRegistry extends BaseCapabilityRegistry {
   readonly runtime: Runtime = 'tauri';
   readonly engine: Engine = 'xfa-sdk';
-  readonly engineVersion = '1.0.0'; // TODO: Get from SDK
+  /** The pdf-engine version from the backend; see loadEngineVersion. */
+  get engineVersion(): string {
+    return backendEngineVersion ?? ENGINE_VERSION_UNKNOWN;
+  }
 
   // Core PDF capabilities
   readonly supportsOpening = true;

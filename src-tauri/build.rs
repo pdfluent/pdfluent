@@ -194,7 +194,31 @@ fn ocr_bundle_guard() {
     }
 }
 
+/// The `pdf-engine` version from `Cargo.lock`, for `sdk_version.rs` (slice S11).
+///
+/// Read from the lock rather than written down, so the version the app reports
+/// moves with the pin. A lock without the entry stops the build: reporting a
+/// made-up version is what this replaced.
+fn pdf_engine_version() {
+    let manifest_dir = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let lock_path = manifest_dir.join("Cargo.lock");
+    println!("cargo:rerun-if-changed={}", lock_path.display());
+    let lock = std::fs::read_to_string(&lock_path)
+        .unwrap_or_else(|e| panic!("cannot read {}: {e}", lock_path.display()));
+    let version = lock
+        .split("[[package]]")
+        .find(|block| block.lines().any(|l| l.trim() == "name = \"pdf-engine\""))
+        .and_then(|block| {
+            block
+                .lines()
+                .find_map(|l| l.trim().strip_prefix("version = \"")?.strip_suffix('"'))
+        })
+        .unwrap_or_else(|| panic!("no pdf-engine package in {}", lock_path.display()));
+    println!("cargo:rustc-env=PDF_ENGINE_VERSION={version}");
+}
+
 fn main() {
+    pdf_engine_version();
     build_macos_translation_helper();
     ocr_bundle_guard();
     frontend_embed_fingerprint();

@@ -33,6 +33,8 @@ import {
   BrowserTestCapabilityRegistry,
   createCapabilityRegistry,
   createCapabilityRegistryForCurrentRuntime,
+  loadEngineVersion,
+  ENGINE_VERSION_UNKNOWN,
 } from './profiles';
 
 export {
@@ -40,6 +42,8 @@ export {
   BrowserTestCapabilityRegistry,
   createCapabilityRegistry,
   createCapabilityRegistryForCurrentRuntime,
+  loadEngineVersion,
+  ENGINE_VERSION_UNKNOWN,
 };
 
 // ---------------------------------------------------------------------------
