@@ -54,7 +54,7 @@ Classes:
 | #1706 eslint-disable ratchet (73 today: 69 exhaustive-deps, 2 no-explicit-any, 1 rules-of-hooks, 1 no-constant-condition) | later | open | none | No ratchet exists yet, and adding one changes no behaviour. Slice S4. |
 | #1711 / #1712 SDK pin and goldens | blocker | prepared: pinned to rolling with a TODO | `370bad0` | The pin has to become `v1.7.0`, and the goldens have to be rerun on the full private corpus. Slice S5 (OWNER/private runner). |
 | #1044 Linux packaging | later | open | none | The beta.6 platform scope says Linux is not release-gating. `latest.json` has no Linux entry. Slice S6. |
-| #1023 quality suite | should-fix | open | none | Open/render and Office export are not measured (`docs/QUALITY_ROUNDS.md`, #451). Slice S7. |
+| #1023 quality suite | should-fix | measured, no floor blessed yet (branch `claude/cloud-editor-s7`) | see slice S7 | Release suite step S6 measures open/render and Office export (four axes each) and holds them to `quality/axes/*.tsv` through `ratchet.py`. Until the OWNER blesses a run on the private corpus, S6 is SKIPPED on every release run. Slice S7. |
 | Signing error names no cause | should-fix | open | none | SDK 1.7 now names an unsupported PKCS#12 MAC. The editor still says "Failed to load PKCS#12 certificate". Slice S8. |
 | `engineVersion = '1.0.0'; // TODO: Get from SDK` (`src/core/capabilities/profiles.ts:210`) | should-fix | open | none | The About and capability data will claim the wrong SDK version after 1.7. Slice S11. |
 | `cargo fmt --check` fails on 69 files in `src-tauri` | later | open | none | There is no `rustfmt.toml` in the public tree. This was already the case at `main`. Slice S12. |
@@ -165,6 +165,70 @@ object selection overlay and the click-to-user-space mapping in
 `PageCanvas.tsx` still use the upright formula, and the text in a field on a
 rotated page is not turned with the page.
 
+### Slice S7 on `claude/cloud-editor-s7` (2026-12-17)
+
+Cut from `claude/cloud-editor-s14`. Commits: `2c58c4e` (S6, its tests and
+fixtures), `652c700` (a command entry for `office_package.mjs`, which
+`tests/ci/guards-are-never-silent.test.ts` requires, and rustfmt on the seam),
+and the commit that adds this record.
+
+Release suite step **S6** (`scripts/quality/suite/steps/s6_axes.sh`) measures
+two capabilities that `docs/QUALITY_ROUNDS.md` listed as "not measured":
+
+- `open_render`: open plus render of every page at 1x, through
+  `OpenDocument::open_bytes` and `render_page`. Fidelity is the share of pages
+  rendered and the count of pages with ink. Peak RSS is recorded per document
+  but not ratcheted: it moved by up to 17 % between two identical runs here.
+- `export_docx`, `export_xlsx`, `export_pptx`: the editor's converters. Fidelity
+  is `package_valid` (zip with CRCs, every XML part well formed, content types
+  and relationships resolve, the required parts are present) and
+  `words_retained`. Size is output bytes over input bytes.
+
+The seam is a small crate (`scripts/quality/suite/axes/measure/`) built from
+the checkout with `src-tauri`'s lock file and target directory. Each document
+is measured in its own process, five runs. `scripts/quality/ratchet.py` judges
+the run, unchanged. With no floor, the rows are SKIPPED with the numbers on
+them, and `scripts/quality/suite/axes/bless.sh` turns a run into the floor.
+S6 is in the default `--steps` of a release run. A `--mode ci` run leaves it
+out unless `--steps` names it.
+
+Acceptance run on the cloud container (Linux). The 12 public PDFs from
+`src-tauri/tests/fixtures/` were copied into `tests/golden/`, with a
+`quality/MACHINES.toml`; neither was committed.
+`PDFLUENT_AXES_MEASURE=1 bash scripts/quality/release_suite.sh --platform fake --steps s6 ...`:
+
+| Run | open_render | export_docx | export_xlsx | export_pptx | Suite exit |
+|---|---|---|---|---|---|
+| no floor | SKIPPED, 12/12 completed | SKIPPED, 12/12, all packages valid | SKIPPED, 12/12, all valid | SKIPPED, 12/12, all valid | 3 (INCOMPLETE) |
+| after `bless.sh <run> 1023`, same tree | PASS | PASS | PASS | PASS | 0 (PASS) |
+
+These are numbers on public fixtures and a shared machine. They are not a
+baseline and nothing was blessed into the repository: `quality/` is internal
+(`docs/PUBLIC_TREE.json`). Two findings worth a round each. First, `words_retained`
+for `export_xlsx` is 0 on six of the twelve fixtures: for a document with no
+detected table the XLSX export writes an empty sheet (`<sheetData/>`, checked on
+`paragraph_3_lines`). Second, `nonblank_pages` is 0 for `form_calc`,
+`form_scripts` and `sample_acroform`: their only page renders with no pixel
+darker than near-white at 1x.
+
+| Check | Result on `claude/cloud-editor-s7` |
+|---|---|
+| `npx vitest run tests/release-suite/axes.test.ts` | 25/25 pass |
+| `npx vitest run tests/release-suite`, with a local `quality/MACHINES.toml` and golden set as above | 11 fail, the **same** 11 as `claude/cloud-editor-s14` under the same stand-ins (they read `RELEASE.md`, the runbook, `AGENTS.md`, the release workflow and committed reports, none of which are in the public tree); the `good` release run still passes, now with four S6 rows |
+| `npx vitest run` (public tree, no stand-ins, no `dist/`) | 8,895 pass, 92 fail (8,989 total). `claude/cloud-editor-s14` on the same machine: 8,870 pass, 92 fail (8,964 total). The failing set is the **same**, test for test: no new failure. The 25 new tests are `axes.test.ts`. |
+| `npm run typecheck`, `npm run lint` | pass |
+| `cargo clippy --release -- -D warnings` and `rustfmt --check` on the seam crate | pass |
+
+**OWNER / private runner**: (1) run S6 on the release Mac with the golden set,
+read the four rows, and bless with `scripts/quality/suite/axes/bless.sh
+quality/reports/axes/<run_id>.json 1023`. Commit `quality/axes/*.tsv` on its
+own. Until then every release run is INCOMPLETE on S6, by design. A release
+that cannot wait passes `--steps s1,s2,s3,s4,s5`, and the report says S6 was
+out of scope. (2) The Windows release lane drives the build host over ssh, and
+S6 says it did not measure. Run `scripts/quality/suite/axes/measure.sh` on the
+host and bless that run for `windows`. (3) Not in S6 yet: an SSIM comparison
+against `mutool draw`, `soffice` opening each export, and peak RSS as a floor.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -179,7 +243,7 @@ or more.
 | **S4** #1706 eslint-disable ratchet | new `scripts/quality/eslint-disable-ratchet.mjs`, new `scripts/quality/eslint-disable.baseline.json`, new `tests/eslint-disable-ratchet.test.ts`, `package.json` (`lint` script) | The test fails when an `eslint-disable` is added to `src/` without lowering the baseline, and passes at 73 | S |
 | **S5** #1711/#1712 pin `v1.7.0` and rerun goldens (OWNER/private runner) | `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `.github/workflows/axes-nightly.yml`, `.github/workflows/ui-walk.yml`, private `src-tauri/tests/golden/{baseline.tsv,pdfa-baseline.tsv,MANIFEST.json}` | `grep -c 78a52493 src-tauri/Cargo.toml` returns 0. Full `cargo test` on the private corpus is green. `tests/sdk-pin-guard.test.ts` is green in the private tree. | M |
 | **S6** #1044 Linux packaging | `src-tauri/tauri.conf.json` (`bundle.linux` only), new `packaging/linux/**`, `docs/CI_DESKTOP_PLATFORMS.md` | `npm run tauri build -- --bundles deb,appimage` on Ubuntu 24.04 produces both, and the AppImage opens a PDF | M |
-| **S7** #1023 quality suite: measure open/render and Office export | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
+| **S7** #1023 quality suite: measure open/render and Office export (**done** on `claude/cloud-editor-s7`, `2c58c4e` and `652c700`; floor still to be blessed: OWNER) | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md`; also the step list in `scripts/quality/release_suite.sh`, new `tests/release-suite/axes.test.ts` and four probe files in `tests/fixtures/release-suite/good/probes/` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
 | **S8** name the PKCS#12 failure in the Sign panel | `src-tauri/src/pdf_engine.rs` (the `sign` path only), `src/i18n/**` sign strings, the Sign panel component | A new Rust test: a p12 with an unsupported MAC returns the engine's reason, not "Failed to load PKCS#12 certificate". A wrong password still says wrong password. | S |
 | **S9** Select All and Copy from the native Edit menu (#4295 follow-up) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
 | **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) | `src/viewer/components/PageCanvas.tsx`, `src/viewer/components/TextLayer.tsx` | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
