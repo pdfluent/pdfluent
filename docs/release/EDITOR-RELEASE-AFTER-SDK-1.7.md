@@ -11,6 +11,20 @@ head of `train/v170-rolling` on 2026-12-15. Do not cut an editor release from
 this pin. The first item in the checklist below replaces it with the
 `v1.7.0` tag.
 
+**Integration, 2026-12-17.** Branch `claude/cloud-editor-integration` is cut
+from this branch at `f88e740` and carries the fix branches that were open
+against it, each merged with `--no-ff` so every one can be reviewed and
+reverted on its own, plus the follow-up commits they needed. Per branch:
+
+| Branch (head) | Verdict | Commits on the integration branch | Why |
+|---|---|---|---|
+| `claude/cloud-editor-4295` (`3c1af6b`) | **rejected** | none | This branch already fixes #4295 in `8a5fe65`. The branch's version keeps a "whole document selected" flag that only a mouse press clears: after Cmd+A, a Tab into a form field and Ctrl+C there, the field's empty selection equals the stored empty string and the whole document is copied instead of nothing. |
+| `claude/cloud-editor-4296` (`8fc6adc`) | merged, then fixed | `7ea4d25` merge, `86a6d10` fix | Conflicts resolved by keeping this branch's per-page span cache (`pageTextSpans.ts`) and taking the branch's selection kept in document coordinates and restored when a text layer remounts (`useDocumentTextSelection`). The follow-up gives every page in the render window its own spans, not only the current page; before it, the cross-page e2e case only passed because it visited page 2 first, and it fails against the old harness. |
+| `claude/cloud-editor-1290` (`131f490`) | merged | `0c3c1c6` | No `list_page_images` error toast after undoing Add PDF. |
+| `claude/cloud-editor-1143` (`996866d`) | merged | `15c72e8` | The export-selection save dialog opens in Rust. `docs/UI_REGISTER.md` conflicted with #1290 and is regenerated (`node scripts/quality/ui-register.mjs`). |
+| `claude/cloud-editor-1046` (`c4b9719`) | merged, then fixed | `76d4b6c` merge, `65ac516` tests | The form bar shows only where fields accept input. The merge broke two wiring tests in `tests/viewer-form-overlay.test.ts`, and the branch's own `formInputGate` test could not fail (it compared the gate with itself); both fixed. The rotated or cropped page box part of #1046 is not in this branch: slice S14. |
+| #1139 (no branch) | tests added | `17006ab` | Fixed by the SDK pin (`39e1b25`). Two tests now make a fresh OpenSSL 3 default export at test time (checked to be AES-256-CBC with a SHA-256 MAC): it signs and verifies, and a wrong password fails with a PKCS#12 error and no output file. The subprocess guard allows `pdf_engine.rs` one `Command::new` for this, in `mod tests` only. |
+
 ## 1. Inventory
 
 Classes:
@@ -23,12 +37,15 @@ Classes:
 | Item | Class | Status | Commit | Reason |
 |---|---|---|---|---|
 | #4295 Select All selects only the current page | blocker | fixed (keyboard path) | `8a5fe65` | The basic edit command was visibly wrong. Cmd/Ctrl+A followed by Cmd/Ctrl+C now copies every page through the engine. The native menu path is still open (slice S9). |
-| #4296 text selection disappears when scrolling | blocker | fixed | `7686aa1` | The basic edit interaction was visibly broken. Spans are now cached per page, per document and per page revision, and a page change no longer clears the selection. |
+| #4296 text selection disappears when scrolling | blocker | fixed | `7686aa1`, `7ea4d25`, `86a6d10` | The basic edit interaction was visibly broken. Spans are now cached per page, per document and per page revision, and a page change no longer clears the selection. The selection is also kept in document coordinates and put back when its text layer remounts, and every page in the render window gets its spans. |
+| #1290 `list_page_images` toast after undoing Add PDF | should-fix | fixed | `0c3c1c6` | An error toast after a plain undo. |
+| #1143 export-selection save dialog | should-fix | fixed | `15c72e8` | The save dialog for exporting selected pages now opens in Rust. |
+| #1046 form fields on pages where they cannot be filled | should-fix | partly fixed | `76d4b6c`, `65ac516` | The form bar no longer offers fields in modes where they take no input. Fields on rotated or cropped pages are still misplaced: slice S14. |
 | SDK 1.7: XFA script ids are now qualified SOM paths | blocker | adapted | `370bad0` | Users would have seen `order[0].lines[0].total[0]` in the notice. It now shows `total`. |
 | SDK 1.7: `time` crate below 0.3.48 fails to compile | blocker | adapted | `370bad0` | `pdfluent-lopdf` uses format-description v3. Cargo.lock now has `time` 0.3.55. |
 | SDK 1.7: XFA fill does not persist on `xfa-bda32eb1_pdf_0008.pdf` | **blocker** | **open (engine)** | none | Data loss. `commit_xfa_field_value` reports `persisted_to_datasets = true`, but the value is empty in the model straight after the commit and after save and reopen. This happens on plain fields too (`incident.Page1.ncaReportNo`). It passes at the old pin `bd658c93d` and fails at `78a52493f`. The other two forms in `tests/xfa_fill_release.rs` pass. Suspects on the train are the datasets writeback commits `b7c46a851`, `a84542d14`, `6948e87da`, `065e8aa50` and `f9618e8ad`. Slice S1. |
 | J-77 watermark runs off the page | should-fix | fixed | `eb2390d` | This was already wrong in 1.1.2 (identical bytes at both pins): `Position::Center` puts the start of the text at the page centre. SDK 1.7 text extraction clips at the page edge and reads `CONFIDENTI`, so the J-77 test failed. The text is now centred and fits on each page. |
-| #1139 PKCS#12 from OpenSSL 3 defaults rejected | blocker | fixed by the SDK pin, test added | `39e1b25` | At the old pin the `p12` crate **panics** on the SHA-256 MAC. At rolling the file signs and the signature verifies (engine `cdd732e43` and `ca55e7809`). |
+| #1139 PKCS#12 from OpenSSL 3 defaults rejected | blocker | fixed by the SDK pin, tests added | `39e1b25`, `17006ab` | At the old pin the `p12` crate **panics** on the SHA-256 MAC. At rolling the file signs and the signature verifies (engine `cdd732e43` and `ca55e7809`). |
 | #3686 content editor backwards removal bounds | should-fix | fixed by the SDK pin | `370bad0` | Engine `e3109b8c9` is in the pin. Nothing in the editor changes. |
 | #725 typed signature font | later | already shipped | none | `signature_fonts.rs`, journey J-62. |
 | #723 edit existing page images | later | already shipped | none | `page_images.rs`, journey J-45. |
@@ -93,6 +110,27 @@ Result against rolling:
 | Rust lint | `cargo clippy --all-targets -- -D warnings` | pass |
 | Rust tests | `cargo test` in `src-tauri` | Public tree alone: 76 tests cannot open `tests/golden/*`, which is withheld per `docs/PUBLIC_TREE.json`. The same 76 fail at the old pin. With the five fixtures the engine repository carries copied in locally (not committed): 496 pass, 10 fail. 9 of the 10 need `baseline.tsv`, `pdfa-baseline.tsv`, `MANIFEST.json` or the full corpus. 1 is the real regression S1. |
 
+### Checks on `claude/cloud-editor-integration` (2026-12-17)
+
+Run on a Linux cloud container (Ubuntu 24.04, Node 22, Rust 1.99.1, OpenSSL
+3.0.13). The comparison base is `claude/cloud-editor-170-prep` at `f88e740`,
+run the same day on the same machine.
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend build | `npm run build` | pass |
+| Typecheck | `npm run typecheck` | pass |
+| Lint | `npm run lint` | pass |
+| Unit tests | `npx vitest run` | 8,841 pass, 92 fail (8,935 total). The prep base: 8,804 pass, 92 fail (8,898 total). The failing set is the **same** test for test; no new failure. They read CI workflows, remotes, release reports and private golden files that the public tree does not carry. |
+| e2e: selection while scrolling | `npx playwright test tests/e2e/text-selection-scroll.spec.ts` | 4/4 pass. The cross-page case fails (timeout, page 2 has no text) against the harness before `86a6d10`. |
+| e2e: shell smoke | `npx playwright test tests/e2e/smoke-shell.spec.ts` | 1 pass, 3 skipped (declared in the spec: they need the native app) |
+| Rust lint | `cargo clippy --all-targets -- -D warnings` | pass |
+| Rust tests | `cargo test --no-fail-fast` in `src-tauri`, with the five fixtures the engine repository carries copied into `tests/golden/` (not committed) | 499 pass, 10 fail: the same 10 as on prep. 9 need `baseline.tsv`, `pdfa-baseline.tsv`, `MANIFEST.json` or the full corpus; 1 is S1. |
+
+The e2e runs used the container's Chromium (`/opt/pw-browsers/chromium`)
+through a local Playwright config that only sets `executablePath`; it is not
+committed.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -113,12 +151,18 @@ or more.
 | **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) | `src/viewer/components/PageCanvas.tsx`, `src/viewer/components/TextLayer.tsx` | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
 | **S11** report the real SDK version | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
 | **S12** rustfmt config and format pass | new `src-tauri/rustfmt.toml`, then `cargo fmt` over `src-tauri/**/*.rs` (touches everything, so run it last, after all other slices) | `cargo fmt --check` exits 0 and `cargo test` is unchanged | S |
+| **S14** #1046 rest: form fields and links on rotated or cropped pages | `src-tauri/src/pdf_engine.rs` (`PageInfo`), the page model and its Tauri mapping, new `src/viewer/geometry/pageSpace.ts`, `FormOverlay.tsx`, `LinkOverlay.tsx`, `ViewerApp.tsx` | Overlays sit on the widget on a page with `/Rotate` 90, 180 or 270 and on a page whose CropBox does not start at the origin (branch `claude/cloud-editor-s14`) | M |
 | **S13** version bump and release notes | `package.json`, `src-tauri/Cargo.toml` (`version` only), `src-tauri/tauri.conf.json` (`version`), new `docs/release-notes/<version>.md` | The versions agree, and the release notes list 4295, 4296, 1139, J-77 and the SDK 1.7 changes | S |
 
 ## 4. Release checklist
 
 Run these in order. Steps marked **OWNER** need credentials, hardware or a
 decision that a cloud job does not have.
+
+0. **OWNER**: review `claude/cloud-editor-integration` merge by merge (table at
+   the top) and decide whether it replaces `claude/cloud-editor-170-prep` as
+   the release candidate. Nothing has been merged into `main`. Then review
+   `claude/cloud-editor-s14` on top of it.
 
 1. **OWNER**: SDK 1.7.0 is tagged `v1.7.0` on `pdfluent/engine`. The tag is
    reachable from the GitLab mirror, because the CI runner fetches the engine
@@ -141,6 +185,10 @@ decision that a cloud job does not have.
    - Select text, scroll two pages and back, and the selection is still there (#4296).
    - Watermark "CONFIDENTIAL" on A4 and on Letter is centred and complete.
    - Sign with an OpenSSL 3 default `.p12` (#1139).
+   - Add PDF, then undo: no `list_page_images` toast (#1290).
+   - Organize, select pages, export the selection: the save dialog opens and the file is written (#1143).
+   - Open a form in Edit or Review mode: no form bar; back in Read mode the bar and the fields are there (#1046).
+   - Drag a selection from one page into the next without visiting the second page first: both pages' text is selected (#4296).
    - Fill an XFA form, save, reopen, and the value is still there.
 7. Claims: update `docs/SHIPPED.json`, the store listing (`docs/app-store-metadata.md`,
    `tests/store-listing-truth.test.ts`) and any SDK version claim (S11). Do not
