@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "先に証明書を選択し、パスワードを入力してください。",
       "signSaved": "署名済みコピーを {{name}} として保存しました",
       "signFailed": "署名に失敗しました: {{message}}",
+      "signWrongPassword": "証明書のパスワードが正しくありません。",
+      "signCertificateUnusable": "この証明書は使用できません: {{reason}}",
       "usageRights": "Reader の有効化（使用権）",
       "usageRightsInvalidated": "使用権が無効になりました — このファイルは編集されたため、Adobe Reader はそれを有効化されたフォームとして扱わなくなります。"
     },

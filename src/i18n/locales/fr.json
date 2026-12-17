@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Choisissez d'abord un certificat et saisissez son mot de passe.",
       "signSaved": "Copie signée enregistrée sous {{name}}",
       "signFailed": "Échec de la signature : {{message}}",
+      "signWrongPassword": "Le mot de passe du certificat est incorrect.",
+      "signCertificateUnusable": "Ce certificat ne peut pas être utilisé : {{reason}}",
       "usageRights": "Activation pour Reader (droits d'utilisation)",
       "usageRightsInvalidated": "Droits d'utilisation invalidés — ce fichier a été modifié, donc Adobe Reader ne le traite plus comme un formulaire activé."
     },

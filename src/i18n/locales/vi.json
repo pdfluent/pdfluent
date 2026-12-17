@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Hãy chọn chứng chỉ và nhập mật khẩu trước.",
       "signSaved": "Đã lưu bản sao đã ký thành {{name}}",
       "signFailed": "Ký thất bại: {{message}}",
+      "signWrongPassword": "Mật khẩu chứng chỉ không đúng.",
+      "signCertificateUnusable": "Không thể dùng chứng chỉ này: {{reason}}",
       "usageRights": "Kích hoạt Reader (quyền sử dụng)",
       "usageRightsInvalidated": "Quyền sử dụng đã bị vô hiệu — tệp này đã được sửa, nên Adobe Reader không còn coi nó là biểu mẫu được kích hoạt."
     },

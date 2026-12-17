@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Pilih sertifikat dan masukkan kata sandinya terlebih dahulu.",
       "signSaved": "Salinan bertanda tangan disimpan sebagai {{name}}",
       "signFailed": "Penandatanganan gagal: {{message}}",
+      "signWrongPassword": "Kata sandi sertifikat salah.",
+      "signCertificateUnusable": "Sertifikat ini tidak dapat digunakan: {{reason}}",
       "usageRights": "Pengaktifan Reader (hak penggunaan)",
       "usageRightsInvalidated": "Hak penggunaan tidak berlaku — file ini telah diedit, sehingga Adobe Reader tidak lagi memperlakukannya sebagai formulir yang diaktifkan."
     },

@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "먼저 인증서를 선택하고 비밀번호를 입력하세요.",
       "signSaved": "서명된 사본을 {{name}}(으)로 저장했습니다",
       "signFailed": "서명 실패: {{message}}",
+      "signWrongPassword": "인증서 비밀번호가 올바르지 않습니다.",
+      "signCertificateUnusable": "이 인증서를 사용할 수 없습니다: {{reason}}",
       "usageRights": "Reader 활성화 (사용 권한)",
       "usageRightsInvalidated": "사용 권한이 무효화됨 — 이 파일이 변경되어 Adobe Reader가 더 이상 활성화된 양식으로 처리하지 않습니다."
     },

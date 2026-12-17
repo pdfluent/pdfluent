@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Elija primero un certificado e introduzca su contraseña.",
       "signSaved": "Copia firmada guardada como {{name}}",
       "signFailed": "Fallo al firmar: {{message}}",
+      "signWrongPassword": "La contraseña del certificado es incorrecta.",
+      "signCertificateUnusable": "No se puede usar este certificado: {{reason}}",
       "usageRights": "Habilitación para Reader (derechos de uso)",
       "usageRightsInvalidated": "Derechos de uso invalidados — este archivo se ha editado, así que Adobe Reader ya no lo trata como un formulario habilitado."
     },

@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Alegeți mai întâi un certificat și introduceți parola acestuia.",
       "signSaved": "Copia semnată a fost salvată ca {{name}}",
       "signFailed": "Semnarea a eșuat: {{message}}",
+      "signWrongPassword": "Parola certificatului este greșită.",
+      "signCertificateUnusable": "Acest certificat nu poate fi folosit: {{reason}}",
       "usageRights": "Activare Reader (drepturi de utilizare)",
       "usageRightsInvalidated": "Drepturi de utilizare invalidate — acest fișier a fost editat, așa că Adobe Reader nu îl mai tratează ca formular activat."
     },

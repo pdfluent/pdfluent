@@ -1776,6 +1776,34 @@ pub struct OcrFingerprint {
     generation: u64,
 }
 
+/// How `OpenDocument::sign` begins its error when the certificate password is
+/// wrong. The Sign panel matches on this prefix (`src/viewer/v3/signFailure.ts`)
+/// to say so in the user's language, so the two change together.
+pub const SIGN_WRONG_PASSWORD: &str = "Wrong password for the PKCS#12 certificate";
+
+/// How `OpenDocument::sign` begins its error when the engine cannot use the
+/// PKCS#12 file for any other reason; the engine's reason follows after `": "`.
+/// Matched by the Sign panel like `SIGN_WRONG_PASSWORD`.
+pub const SIGN_CERTIFICATE_UNUSABLE: &str = "This PKCS#12 certificate cannot be used";
+
+/// The Sign panel's message for a PKCS#12 file the engine did not load.
+///
+/// It used to be "Failed to load PKCS#12 certificate: PKCS#12 load error: ..."
+/// for every cause, which the panel showed as one undifferentiated failure: a
+/// certificate with a MAC the engine does not implement read the same as a
+/// mistyped password. A failed MAC check is the wrong password (the MAC key is
+/// derived from it); anything else carries the engine's own reason, unwrapped.
+fn pkcs12_failure_message(error: pdf_sign::signer::SignError) -> String {
+    use pdf_sign::signer::SignError;
+    match error {
+        SignError::Pkcs12Load(reason) if reason.starts_with("MAC verification failed") => {
+            format!("{SIGN_WRONG_PASSWORD} (the PKCS#12 MAC does not verify)")
+        }
+        SignError::Pkcs12Load(reason) => format!("{SIGN_CERTIFICATE_UNUSABLE}: {reason}"),
+        other => format!("{SIGN_CERTIFICATE_UNUSABLE}: {other}"),
+    }
+}
+
 /// Wraps a `pdf_engine::PdfDocument` and a `lopdf::Document` for mutation operations.
 pub struct OpenDocument {
     /// Read-only PDF handle for rendering, text extraction, compliance checking.
@@ -4568,8 +4596,8 @@ impl OpenDocument {
         let cert_bytes = std::fs::read(cert_path)
             .map_err(|e| format!("Failed to read certificate file: {e}"))?;
 
-        let signer = Pkcs12Signer::from_pkcs12(&cert_bytes, password)
-            .map_err(|e| format!("Failed to load PKCS#12 certificate: {e}"))?;
+        let signer =
+            Pkcs12Signer::from_pkcs12(&cert_bytes, password).map_err(pkcs12_failure_message)?;
 
         let options = SignOptions {
             reason: if reason.is_empty() {
@@ -9535,6 +9563,12 @@ mod tests {
     /// A self-signed pair exported as PKCS#12 with OpenSSL 3's defaults; checks
     /// that the export really is AES-256-CBC with a SHA-256 MAC.
     fn fresh_openssl3_p12(tag: &str, password: &str) -> std::path::PathBuf {
+        fresh_openssl3_p12_with_mac(tag, password, "sha256")
+    }
+
+    /// As `fresh_openssl3_p12`, with the MAC digest named by `macalg`
+    /// (`openssl pkcs12 -export -macalg`); checks the export really uses it.
+    fn fresh_openssl3_p12_with_mac(tag: &str, password: &str, macalg: &str) -> std::path::PathBuf {
         let version = openssl3(&["version"]);
         let version = String::from_utf8_lossy(&version.stdout).to_string();
         assert!(version.starts_with("OpenSSL 3"), "needs OpenSSL 3, found: {version}");
@@ -9555,7 +9589,7 @@ mod tests {
         let pass_out = format!("pass:{password}");
         openssl3(&[
             "pkcs12", "-export", "-inkey", key_s, "-in", crt_s, "-out", p12_s, "-passout",
-            &pass_out, "-name", "PDFluent Fresh Test Signer",
+            &pass_out, "-name", "PDFluent Fresh Test Signer", "-macalg", macalg,
         ]);
         let info = openssl3(&["pkcs12", "-info", "-noout", "-in", p12_s, "-passin", &pass_out]);
         let info = format!(
@@ -9563,7 +9597,7 @@ mod tests {
             String::from_utf8_lossy(&info.stdout),
             String::from_utf8_lossy(&info.stderr)
         );
-        assert!(info.contains("MAC: sha256"), "expected a SHA-256 MAC: {info}");
+        assert!(info.contains(&format!("MAC: {macalg},")), "expected a {macalg} MAC: {info}");
         assert!(info.contains("AES-256-CBC"), "expected AES-256-CBC: {info}");
         p12
     }
@@ -9599,6 +9633,10 @@ mod tests {
             err.contains("PKCS#12"),
             "the message must name the certificate as the problem, got: {err}"
         );
+        assert!(
+            err.starts_with(SIGN_WRONG_PASSWORD),
+            "a wrong password must still say wrong password, got: {err}"
+        );
         assert!(!out.exists(), "a failed signature must not leave a file behind");
         let _ = std::fs::remove_dir_all(cert.parent().unwrap());
     }
@@ -9623,6 +9661,10 @@ mod tests {
             "the message must name the certificate as the problem, got: {err}"
         );
         assert!(
+            err.starts_with(SIGN_WRONG_PASSWORD),
+            "a wrong password must still say wrong password, got: {err}"
+        );
+        assert!(
             !out.exists(),
             "a failed signature must not leave a file the user could mistake for a signed one"
         );
@@ -9630,6 +9672,39 @@ mod tests {
             doc.verify_signatures().is_empty(),
             "a failed signature must leave the open document alone"
         );
+    }
+
+    // A certificate the engine cannot read for a reason other than the password
+    // -- here a MAC over SHA-224, which `openssl pkcs12 -export -macalg sha224`
+    // writes and pdf-sign does not implement -- used to reach the Sign panel as
+    // "Failed to load PKCS#12 certificate: PKCS#12 load error: ...", which reads
+    // as a damaged file or a wrong password. The engine knows the reason; the
+    // message leads with it and does not suggest the password.
+    #[test]
+    fn op_sign_with_an_unsupported_pkcs12_mac_names_the_engine_reason() {
+        let cert = fresh_openssl3_p12_with_mac("sha224mac", "fresh-pass", "sha224");
+        let out = op_tmp(&format!("op_sign_unsupported_mac-{}.pdf", std::process::id()));
+        let _ = std::fs::remove_file(&out);
+        let mut doc = sample_doc();
+        let err = doc
+            .sign(cert.to_str().unwrap(), "fresh-pass", "", out.to_str().unwrap())
+            .expect_err("a PKCS#12 with a SHA-224 MAC is not readable by the pinned engine");
+        assert!(
+            !err.contains("Failed to load PKCS#12 certificate"),
+            "the generic message hides the engine's reason, got: {err}"
+        );
+        assert_eq!(
+            err,
+            format!("{SIGN_CERTIFICATE_UNUSABLE}: unsupported PKCS#12 MAC digest"),
+            "the message must carry the engine's reason as it is"
+        );
+        assert!(
+            !err.to_lowercase().contains("password"),
+            "the right password was given; the message must not blame it, got: {err}"
+        );
+        assert!(!out.exists(), "a failed signature must not leave a file behind");
+        assert!(doc.verify_signatures().is_empty());
+        let _ = std::fs::remove_dir_all(cert.parent().unwrap());
     }
 
     // ── Form scripts run only with the user's permission ─────────────────────

@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Najpierw wybierz certyfikat i wpisz jego hasło.",
       "signSaved": "Podpisana kopia zapisana jako {{name}}",
       "signFailed": "Podpisywanie nieudane: {{message}}",
+      "signWrongPassword": "Hasło certyfikatu jest nieprawidłowe.",
+      "signCertificateUnusable": "Nie można użyć tego certyfikatu: {{reason}}",
       "usageRights": "Aktywacja w Readerze (prawa użytkowania)",
       "usageRightsInvalidated": "Prawa użytkowania unieważnione — plik został zmodyfikowany, więc Adobe Reader nie traktuje go już jako formularza z włączonymi prawami."
     },

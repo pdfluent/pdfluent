@@ -94,41 +94,41 @@ naming the affordance that performs its tool; the claim is checked, not believed
 
 | affordance | state | reaches | seen at | proven by |
 |---|---|---|---|---|
-| `compress` | `wired` | `compress_pdf` | `src/viewer/v3/EditorV3Shell.tsx:2725` | `tests/all-tools-reachable.test.ts` (source-grep) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · +3 |
-| `convert` | `wired` | `<ToolRow>`, `onOpenExport → inline` | `src/viewer/v3/EditorV3Shell.tsx:2587` | `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-ocr-ui.test.ts` (source-grep) |
-| `edit` | `wired` | `delete_page_image`, `frontend_log`, `list_page_images`, `pick_image_dialog`, `replace_annotation_image`, `replace_page_image`, `update_annotation_color` | `src/viewer/v3/EditorV3Shell.tsx:2480` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · `src/viewer/v3/__tests__/imagePick.test.ts` (unit) · +3 |
-| `esign` | `wired` | `sign_pdf`, `verify_signatures` | `src/viewer/v3/EditorV3Shell.tsx:2650` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/usage-rights-warning.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · +2 |
-| `invoice` | `wired` | `extract_invoice_data`, `validate_invoice` | `src/viewer/v3/EditorV3Shell.tsx:2875` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `merge` | `wired` | `merge_pdfs` | `src/viewer/v3/EditorV3Shell.tsx:2814` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `metadata` | `wired` | `set_metadata` | `src/viewer/v3/EditorV3Shell.tsx:2865` | `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-metadata-editor.test.ts` (source-grep) |
-| `pdfa` | `wired` | `convert_to_pdfa`, `validate_pdfa` | `src/viewer/v3/EditorV3Shell.tsx:2855` | `src/viewer/state/__tests__/fallbackNotices.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `protect` | `wired` | `decrypt_pdf`, `encrypt_pdf`, `password_removal_state` | `src/viewer/v3/EditorV3Shell.tsx:2700` | `tests/remove-password-form.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-ocr-ui.test.ts` (source-grep) · +2 |
-| `redact` | `UNTESTED` | `setRedactSearchQuery`, `handleTextRedactSearch` | `src/viewer/v3/EditorV3Shell.tsx:2885` | — |
-| `split` | `wired` | `split_into_pages`, `split_pdf` | `src/viewer/v3/EditorV3Shell.tsx:2763` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-organize-assembly.test.ts` (source-grep) |
-| `tools` | `wired` | `add_attachment_dialog`, `frontend_log`, `list_attachments`, `list_page_images`, `remember_file_access`, `remove_attachment`, `save_attachment_dialog`, `save_pdf` | `src/viewer/v3/EditorV3Shell.tsx:2340` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · `tests/e2e/fault-guard.spec.ts` (e2e) · +11 |
-| `watermark` | `wired` | `add_watermark` | `src/viewer/v3/EditorV3Shell.tsx:2717` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `compress` | `wired` | `compress_pdf` | `src/viewer/v3/EditorV3Shell.tsx:2726` | `tests/all-tools-reachable.test.ts` (source-grep) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · +3 |
+| `convert` | `wired` | `<ToolRow>`, `onOpenExport → inline` | `src/viewer/v3/EditorV3Shell.tsx:2588` | `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-ocr-ui.test.ts` (source-grep) |
+| `edit` | `wired` | `delete_page_image`, `frontend_log`, `list_page_images`, `pick_image_dialog`, `replace_annotation_image`, `replace_page_image`, `update_annotation_color` | `src/viewer/v3/EditorV3Shell.tsx:2481` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · `src/viewer/v3/__tests__/imagePick.test.ts` (unit) · +3 |
+| `esign` | `wired` | `sign_pdf`, `verify_signatures` | `src/viewer/v3/EditorV3Shell.tsx:2651` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/usage-rights-warning.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · +2 |
+| `invoice` | `wired` | `extract_invoice_data`, `validate_invoice` | `src/viewer/v3/EditorV3Shell.tsx:2876` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `merge` | `wired` | `merge_pdfs` | `src/viewer/v3/EditorV3Shell.tsx:2815` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `metadata` | `wired` | `set_metadata` | `src/viewer/v3/EditorV3Shell.tsx:2866` | `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-metadata-editor.test.ts` (source-grep) |
+| `pdfa` | `wired` | `convert_to_pdfa`, `validate_pdfa` | `src/viewer/v3/EditorV3Shell.tsx:2856` | `src/viewer/state/__tests__/fallbackNotices.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `protect` | `wired` | `decrypt_pdf`, `encrypt_pdf`, `password_removal_state` | `src/viewer/v3/EditorV3Shell.tsx:2701` | `tests/remove-password-form.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-ocr-ui.test.ts` (source-grep) · +2 |
+| `redact` | `UNTESTED` | `setRedactSearchQuery`, `handleTextRedactSearch` | `src/viewer/v3/EditorV3Shell.tsx:2886` | — |
+| `split` | `wired` | `split_into_pages`, `split_pdf` | `src/viewer/v3/EditorV3Shell.tsx:2764` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) · `tests/viewer-organize-assembly.test.ts` (source-grep) |
+| `tools` | `wired` | `add_attachment_dialog`, `frontend_log`, `list_attachments`, `list_page_images`, `remember_file_access`, `remove_attachment`, `save_attachment_dialog`, `save_pdf` | `src/viewer/v3/EditorV3Shell.tsx:2341` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · `tests/e2e/fault-guard.spec.ts` (e2e) · +11 |
+| `watermark` | `wired` | `add_watermark` | `src/viewer/v3/EditorV3Shell.tsx:2718` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
 
 ## Mode tabs
 
 | affordance | state | reaches | seen at | proven by |
 |---|---|---|---|---|
-| `convert` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1730` | `tests/viewer-ocr-ui.test.ts` (source-grep) |
-| `edit` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1730` | `tests/all-tools-reachable.test.ts` (source-grep) · `tests/ui-walk-build.test.ts` (source-grep) |
-| `esign` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1730` | `tests/usage-rights-warning.test.ts` (source-grep) · `tests/viewer-v3-sign-panel.test.ts` (source-grep) |
-| `tools` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1730` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-v3-workflow-regressions.test.ts` (source-grep) |
+| `convert` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1731` | `tests/viewer-ocr-ui.test.ts` (source-grep) |
+| `edit` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1731` | `tests/all-tools-reachable.test.ts` (source-grep) · `tests/ui-walk-build.test.ts` (source-grep) |
+| `esign` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1731` | `tests/usage-rights-warning.test.ts` (source-grep) · `tests/viewer-v3-sign-panel.test.ts` (source-grep) |
+| `tools` | `wired` | `onPanelToggle → togglePanel`, `togglePanel` | `src/viewer/v3/EditorV3Shell.tsx:1731` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-v3-workflow-regressions.test.ts` (source-grep) |
 
 ## Left rail tools
 
 | affordance | state | reaches | seen at | proven by |
 |---|---|---|---|---|
-| `comment` | `UNTESTED` | `onAnnotationToolChange → setActiveAnnotationTool`, `onAnnotationToolChange → onAnnotationToolChange` | `src/viewer/v3/EditorV3Shell.tsx:3011` | — |
-| `draw` | `wired` | `setPassiveRailTool`, `onModeChange → inline` | `src/viewer/v3/EditorV3Shell.tsx:3013` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `hand` | `wired` | `onAnnotationToolChange → setActiveAnnotationTool`, `onAnnotationToolChange → onAnnotationToolChange` | `src/viewer/v3/EditorV3Shell.tsx:3009` | `tests/ui-walk-build.test.ts` (source-grep) |
-| `highlight` | `UNTESTED` | `setPassiveRailTool`, `onModeChange → inline` | `src/viewer/v3/EditorV3Shell.tsx:3012` | — |
-| `more` | `UNTESTED` | `setMoreToolsOpen` | `src/viewer/v3/EditorV3Shell.tsx:3017` | — |
-| `select` | `UNTESTED` | `onAnnotationToolChange → setActiveAnnotationTool`, `onAnnotationToolChange → onAnnotationToolChange` | `src/viewer/v3/EditorV3Shell.tsx:3008` | — |
-| `sign` | `UNTESTED` | `setPassiveRailTool`, `onAnnotationToolChange → setActiveAnnotationTool` | `src/viewer/v3/EditorV3Shell.tsx:3015` | — |
-| `text` | `UNTESTED` | `setPassiveRailTool`, `onAnnotationToolChange → setActiveAnnotationTool` | `src/viewer/v3/EditorV3Shell.tsx:3014` | — |
+| `comment` | `UNTESTED` | `onAnnotationToolChange → setActiveAnnotationTool`, `onAnnotationToolChange → onAnnotationToolChange` | `src/viewer/v3/EditorV3Shell.tsx:3012` | — |
+| `draw` | `wired` | `setPassiveRailTool`, `onModeChange → inline` | `src/viewer/v3/EditorV3Shell.tsx:3014` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `hand` | `wired` | `onAnnotationToolChange → setActiveAnnotationTool`, `onAnnotationToolChange → onAnnotationToolChange` | `src/viewer/v3/EditorV3Shell.tsx:3010` | `tests/ui-walk-build.test.ts` (source-grep) |
+| `highlight` | `UNTESTED` | `setPassiveRailTool`, `onModeChange → inline` | `src/viewer/v3/EditorV3Shell.tsx:3013` | — |
+| `more` | `UNTESTED` | `setMoreToolsOpen` | `src/viewer/v3/EditorV3Shell.tsx:3018` | — |
+| `select` | `UNTESTED` | `onAnnotationToolChange → setActiveAnnotationTool`, `onAnnotationToolChange → onAnnotationToolChange` | `src/viewer/v3/EditorV3Shell.tsx:3009` | — |
+| `sign` | `UNTESTED` | `setPassiveRailTool`, `onAnnotationToolChange → setActiveAnnotationTool` | `src/viewer/v3/EditorV3Shell.tsx:3016` | — |
+| `text` | `UNTESTED` | `setPassiveRailTool`, `onAnnotationToolChange → setActiveAnnotationTool` | `src/viewer/v3/EditorV3Shell.tsx:3015` | — |
 
 ## Command palette
 
@@ -164,32 +164,32 @@ naming the affordance that performs its tool; the claim is checked, not believed
 
 | affordance | state | reaches | seen at | proven by |
 |---|---|---|---|---|
-| `add-attachment-btn` | `wired` | `add_attachment_dialog` | `src/viewer/v3/EditorV3Shell.tsx:2441` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `add-initials-btn` | `wired` | `openSignDialog`, `signDialogFor` | `src/viewer/v3/EditorV3Shell.tsx:2674` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
-| `add-signature-btn` | `wired` | `openSignDialog`, `signDialogFor` | `src/viewer/v3/EditorV3Shell.tsx:2673` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
-| `annotation-tool-attachment` | `wired` | `add_attachment_dialog` | `src/viewer/v3/EditorV3Shell.tsx:3024` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `annotation-tool-rectangle` | `wired` | `onMoreTool → handleMoreTool`, `handleMoreTool` | `src/viewer/v3/EditorV3Shell.tsx:3023` | `tests/viewer-annotation-toolbar.test.ts` (source-grep) |
-| `annotation-tool-strikeout` | `wired` | `onMoreTool → handleMoreTool`, `handleMoreTool` | `src/viewer/v3/EditorV3Shell.tsx:3021` | `tests/viewer-annotation-toolbar.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `annotation-tool-underline` | `wired` | `onMoreTool → handleMoreTool`, `handleMoreTool` | `src/viewer/v3/EditorV3Shell.tsx:3022` | `tests/viewer-annotation-toolbar.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `add-attachment-btn` | `wired` | `add_attachment_dialog` | `src/viewer/v3/EditorV3Shell.tsx:2442` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `add-initials-btn` | `wired` | `openSignDialog`, `signDialogFor` | `src/viewer/v3/EditorV3Shell.tsx:2675` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
+| `add-signature-btn` | `wired` | `openSignDialog`, `signDialogFor` | `src/viewer/v3/EditorV3Shell.tsx:2674` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
+| `annotation-tool-attachment` | `wired` | `add_attachment_dialog` | `src/viewer/v3/EditorV3Shell.tsx:3025` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `annotation-tool-rectangle` | `wired` | `onMoreTool → handleMoreTool`, `handleMoreTool` | `src/viewer/v3/EditorV3Shell.tsx:3024` | `tests/viewer-annotation-toolbar.test.ts` (source-grep) |
+| `annotation-tool-strikeout` | `wired` | `onMoreTool → handleMoreTool`, `handleMoreTool` | `src/viewer/v3/EditorV3Shell.tsx:3022` | `tests/viewer-annotation-toolbar.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `annotation-tool-underline` | `wired` | `onMoreTool → handleMoreTool`, `handleMoreTool` | `src/viewer/v3/EditorV3Shell.tsx:3023` | `tests/viewer-annotation-toolbar.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
 | `batch-delete-btn` | `wired` | `delete_pages` | `src/viewer/components/OrganizeGrid.tsx:498` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-mode-toolbar.test.ts` (source-grep) · `tests/viewer-organize-batch.test.ts` (source-grep) · +1 |
 | `batch-rotate-left-btn` | `wired` | `rotate_pages` | `src/viewer/components/OrganizeGrid.tsx:478` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-organize-batch.test.ts` (source-grep) · `tests/viewer-organize-grid.test.ts` (source-grep) |
 | `batch-rotate-right-btn` | `wired` | `rotate_pages` | `src/viewer/components/OrganizeGrid.tsx:488` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-organize-batch.test.ts` (source-grep) · `tests/viewer-organize-grid.test.ts` (source-grep) |
-| `bb-next-page-btn` | `wired` | `onNavigatePage → navigateToPage`, `onNavigatePage → onNavigatePage` | `src/viewer/v3/EditorV3Shell.tsx:1121` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) |
-| `bb-prev-page-btn` | `wired` | `onNavigatePage → navigateToPage`, `onNavigatePage → onNavigatePage` | `src/viewer/v3/EditorV3Shell.tsx:1108` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) |
+| `bb-next-page-btn` | `wired` | `onNavigatePage → navigateToPage`, `onNavigatePage → onNavigatePage` | `src/viewer/v3/EditorV3Shell.tsx:1122` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) |
+| `bb-prev-page-btn` | `wired` | `onNavigatePage → navigateToPage`, `onNavigatePage → onNavigatePage` | `src/viewer/v3/EditorV3Shell.tsx:1109` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) |
 | `clear-selection-btn` | `wired` | `clearSelection`, `setSelectedPages` | `src/viewer/components/OrganizeGrid.tsx:507` | `tests/viewer-organize-batch.test.ts` (source-grep) |
-| `comment-edit-confirm-btn` | `wired` | `commitNoteDraft`, `setNoteDraft` | `src/viewer/v3/EditorV3Shell.tsx:1441` | `tests/viewer-annotation-write-update-delete.test.ts` (source-grep) |
-| `convert-pdfa-btn` | `wired` | `convert_to_pdfa` | `src/viewer/v3/EditorV3Shell.tsx:3399` | `src/viewer/state/__tests__/fallbackNotices.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `delete-comment-btn` | `wired` | `frontend_log`, `list_page_images` | `src/viewer/v3/EditorV3Shell.tsx:2394` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · `tests/viewer-annotation-write-update-delete.test.ts` (source-grep) · +2 |
-| `delete-selected-annotation-btn` | `wired` | `delete_page_image`, `frontend_log`, `list_page_images` | `src/viewer/v3/EditorV3Shell.tsx:2581` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImages.test.ts` (unit) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · +2 |
-| `edit-comment-btn` | `wired` | `onEditComment → inline`, `setNoteDraft` | `src/viewer/v3/EditorV3Shell.tsx:2391` | `tests/viewer-annotation-write-update-delete.test.ts` (source-grep) · `tests/viewer-forms-write.test.ts` (source-grep) · `tests/viewer-review-author-color.test.ts` (source-grep) |
-| `edit-font-size-larger` | `wired` | `onFormatCommand → handleFormatCommand`, `onFormatCommand → onFormatCommand` | `src/viewer/v3/EditorV3Shell.tsx:2499` | `src/viewer/text/__tests__/fontSizeStep.test.ts` (unit) |
-| `edit-font-size-smaller` | `wired` | `onFormatCommand → handleFormatCommand`, `onFormatCommand → onFormatCommand` | `src/viewer/v3/EditorV3Shell.tsx:2497` | `src/viewer/text/__tests__/fontSizeStep.test.ts` (unit) |
-| `edit-text-box-btn` | `wired` | `onEditAnnotationText → inline`, `setTextOverlayDraft` | `src/viewer/v3/EditorV3Shell.tsx:2576` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) · `tests/ui-walk-build.test.ts` (source-grep) |
-| `export-btn` | `UNTESTED` | `onOpenExport → inline`, `onOpenExport → onOpenExport` | `src/viewer/v3/EditorV3Shell.tsx:1912` | — |
-| `flatten-form-btn` | `wired` | `onFlattenForm → handleFlattenForm`, `onFlattenForm → onFlattenForm` | `src/viewer/v3/EditorV3Shell.tsx:2413` | `src/viewer/state/__tests__/flattenForm.test.ts` (unit) |
-| `floating-page-indicator` | `wired` | `onOpenGoToPage → inline`, `setGoToPageOpen` | `src/viewer/v3/EditorV3Shell.tsx:1113` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/sign-panel.spec.ts` (e2e) · `tests/e2e/visual-e2e-beta-blockers.spec.ts` (e2e) · +6 |
-| `insert-text-box-btn` | `wired` | `onArm → inline`, `armFromControl` | `src/viewer/v3/EditorV3Shell.tsx:2511` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
-| `more-menu-btn` | `wired` | `onMoreToggle → inline`, `setMoreOpen` | `src/viewer/v3/EditorV3Shell.tsx:1835` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/contrast.spec.ts` (e2e) |
+| `comment-edit-confirm-btn` | `wired` | `commitNoteDraft`, `setNoteDraft` | `src/viewer/v3/EditorV3Shell.tsx:1442` | `tests/viewer-annotation-write-update-delete.test.ts` (source-grep) |
+| `convert-pdfa-btn` | `wired` | `convert_to_pdfa` | `src/viewer/v3/EditorV3Shell.tsx:3400` | `src/viewer/state/__tests__/fallbackNotices.test.ts` (source-grep) · `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `delete-comment-btn` | `wired` | `frontend_log`, `list_page_images` | `src/viewer/v3/EditorV3Shell.tsx:2395` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · `tests/viewer-annotation-write-update-delete.test.ts` (source-grep) · +2 |
+| `delete-selected-annotation-btn` | `wired` | `delete_page_image`, `frontend_log`, `list_page_images` | `src/viewer/v3/EditorV3Shell.tsx:2582` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImages.test.ts` (unit) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · +2 |
+| `edit-comment-btn` | `wired` | `onEditComment → inline`, `setNoteDraft` | `src/viewer/v3/EditorV3Shell.tsx:2392` | `tests/viewer-annotation-write-update-delete.test.ts` (source-grep) · `tests/viewer-forms-write.test.ts` (source-grep) · `tests/viewer-review-author-color.test.ts` (source-grep) |
+| `edit-font-size-larger` | `wired` | `onFormatCommand → handleFormatCommand`, `onFormatCommand → onFormatCommand` | `src/viewer/v3/EditorV3Shell.tsx:2500` | `src/viewer/text/__tests__/fontSizeStep.test.ts` (unit) |
+| `edit-font-size-smaller` | `wired` | `onFormatCommand → handleFormatCommand`, `onFormatCommand → onFormatCommand` | `src/viewer/v3/EditorV3Shell.tsx:2498` | `src/viewer/text/__tests__/fontSizeStep.test.ts` (unit) |
+| `edit-text-box-btn` | `wired` | `onEditAnnotationText → inline`, `setTextOverlayDraft` | `src/viewer/v3/EditorV3Shell.tsx:2577` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) · `tests/ui-walk-build.test.ts` (source-grep) |
+| `export-btn` | `UNTESTED` | `onOpenExport → inline`, `onOpenExport → onOpenExport` | `src/viewer/v3/EditorV3Shell.tsx:1913` | — |
+| `flatten-form-btn` | `wired` | `onFlattenForm → handleFlattenForm`, `onFlattenForm → onFlattenForm` | `src/viewer/v3/EditorV3Shell.tsx:2414` | `src/viewer/state/__tests__/flattenForm.test.ts` (unit) |
+| `floating-page-indicator` | `wired` | `onOpenGoToPage → inline`, `setGoToPageOpen` | `src/viewer/v3/EditorV3Shell.tsx:1114` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/sign-panel.spec.ts` (e2e) · `tests/e2e/visual-e2e-beta-blockers.spec.ts` (e2e) · +6 |
+| `insert-text-box-btn` | `wired` | `onArm → inline`, `armFromControl` | `src/viewer/v3/EditorV3Shell.tsx:2512` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
+| `more-menu-btn` | `wired` | `onMoreToggle → inline`, `setMoreOpen` | `src/viewer/v3/EditorV3Shell.tsx:1836` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/contrast.spec.ts` (e2e) |
 | `organize-apply-order-btn` | `wired` | `reorder_pages` | `src/viewer/components/OrganizeGrid.tsx:595` | `tests/viewer-organize-drag-reorder.test.ts` (source-grep) · `tests/viewer-organize-pending-order.test.ts` (source-grep) · `tests/viewer-thumbnail-reorder.test.ts` (source-grep) |
 | `organize-cancel-order-btn` | `wired` | `handleCancelOrder`, `setPendingOrder` | `src/viewer/components/OrganizeGrid.tsx:588` | `tests/viewer-organize-pending-order.test.ts` (source-grep) |
 | `organize-combine-btn` | `wired` | `append_pdf` | `src/viewer/components/OrganizeGrid.tsx:543` | `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-organize-assembly.test.ts` (source-grep) |
@@ -200,26 +200,26 @@ naming the affordance that performs its tool; the claim is checked, not believed
 | `organize-move-right-btn` | `wired` | `moveSelectedPage`, `handleLocalReorder` | `src/viewer/components/OrganizeGrid.tsx:468` | `tests/viewer-v3-workflow-regressions.test.ts` (source-grep) |
 | `organize-split-btn` | `wired` | `split_into_pages` | `src/viewer/components/OrganizeGrid.tsx:554` | `tests/viewer-organize-assembly.test.ts` (source-grep) |
 | `organize-split-range-btn` | `wired` | `split_pdf` | `src/viewer/components/OrganizeGrid.tsx:566` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `place-image-btn` | `wired` | `onArm → inline`, `armFromControl` | `src/viewer/v3/EditorV3Shell.tsx:2512` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
-| `place-stamp-btn` | `wired` | `onArm → inline`, `armFromControl` | `src/viewer/v3/EditorV3Shell.tsx:2525` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
-| `read-aloud-btn` | `wired` | `native_tts_speak`, `native_tts_stop` | `src/viewer/v3/EditorV3Shell.tsx:1826` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `redact-metadata-btn` | `wired` | `onRedactMetadata → handleRedactMetadata`, `onRedactMetadata → onRedactMetadata` | `src/viewer/v3/EditorV3Shell.tsx:2937` | `tests/viewer-redaction-ui.test.ts` (source-grep) |
-| `redo-btn` | `wired` | `onRedo → inline`, `onRedo → onRedo` | `src/viewer/v3/EditorV3Shell.tsx:1812` | `src/viewer/hooks/__tests__/useUndoRedo.backend.test.ts` (unit) |
-| `replace-image-btn` | `wired` | `delete_page_image`, `frontend_log`, `list_page_images`, `pick_image_dialog`, `replace_annotation_image`, `replace_page_image` | `src/viewer/v3/EditorV3Shell.tsx:2579` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImages.test.ts` (unit) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · +3 |
-| `save-as-btn` | `wired` | `handleSaveAsClick`, `onSaveAs → handleRuntimeSaveAs` | `src/viewer/v3/EditorV3Shell.tsx:1913` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/share-menu-save-as-reports-failure.test.ts` (source-grep) · `tests/viewer-save-as.test.ts` (source-grep) |
-| `save-btn` | `wired` | `save_pdf` | `src/viewer/v3/EditorV3Shell.tsx:1830` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `tests/e2e/fault-guard.spec.ts` (e2e) · `tests/fault-guard.test.ts` (e2e) · +8 |
-| `search-btn` | `wired` | `onOpenSearch → inline`, `onOpenSearch → onOpenSearch` | `src/viewer/v3/EditorV3Shell.tsx:1817` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/contrast.spec.ts` (e2e) |
+| `place-image-btn` | `wired` | `onArm → inline`, `armFromControl` | `src/viewer/v3/EditorV3Shell.tsx:2513` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
+| `place-stamp-btn` | `wired` | `onArm → inline`, `armFromControl` | `src/viewer/v3/EditorV3Shell.tsx:2526` | `src/viewer/v3/__tests__/placementControls.test.ts` (unit) |
+| `read-aloud-btn` | `wired` | `native_tts_speak`, `native_tts_stop` | `src/viewer/v3/EditorV3Shell.tsx:1827` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `redact-metadata-btn` | `wired` | `onRedactMetadata → handleRedactMetadata`, `onRedactMetadata → onRedactMetadata` | `src/viewer/v3/EditorV3Shell.tsx:2938` | `tests/viewer-redaction-ui.test.ts` (source-grep) |
+| `redo-btn` | `wired` | `onRedo → inline`, `onRedo → onRedo` | `src/viewer/v3/EditorV3Shell.tsx:1813` | `src/viewer/hooks/__tests__/useUndoRedo.backend.test.ts` (unit) |
+| `replace-image-btn` | `wired` | `delete_page_image`, `frontend_log`, `list_page_images`, `pick_image_dialog`, `replace_annotation_image`, `replace_page_image` | `src/viewer/v3/EditorV3Shell.tsx:2580` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/__tests__/pageImages.test.ts` (unit) · `src/viewer/__tests__/pageImagesLoad.test.ts` (source-grep) · +3 |
+| `save-as-btn` | `wired` | `handleSaveAsClick`, `onSaveAs → handleRuntimeSaveAs` | `src/viewer/v3/EditorV3Shell.tsx:1914` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/share-menu-save-as-reports-failure.test.ts` (source-grep) · `tests/viewer-save-as.test.ts` (source-grep) |
+| `save-btn` | `wired` | `save_pdf` | `src/viewer/v3/EditorV3Shell.tsx:1831` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `tests/e2e/fault-guard.spec.ts` (e2e) · `tests/fault-guard.test.ts` (e2e) · +8 |
+| `search-btn` | `wired` | `onOpenSearch → inline`, `onOpenSearch → onOpenSearch` | `src/viewer/v3/EditorV3Shell.tsx:1818` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/contrast.spec.ts` (e2e) |
 | `select-all-btn` | `wired` | `selectAll`, `setSelectedPages` | `src/viewer/components/OrganizeGrid.tsx:523` | `tests/viewer-organize-batch.test.ts` (source-grep) · `tests/viewer-organize-keyboard.test.ts` (source-grep) |
-| `sign-cert-pick` | `wired` | `chooseCertificate`, `native file dialog` | `src/viewer/v3/EditorV3Shell.tsx:3754` | `tests/e2e/sign-panel.spec.ts` (e2e) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-v3-sign-panel.test.ts` (source-grep) |
-| `sign-with-certificate` | `wired` | `sign_pdf` | `src/viewer/v3/EditorV3Shell.tsx:3787` | `tests/e2e/sign-panel.spec.ts` (e2e) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-signatures-ui.test.ts` (source-grep) · +1 |
-| `text-box-save` | `wired` | `add_free_text_annotation`, `add_image_annotation`, `add_signature_annotation`, `add_stamp_annotation`, `delete_page_image`, `frontend_log`, `update_annotation_contents` | `src/viewer/v3/EditorV3Shell.tsx:1409` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/v3/__tests__/placement.test.ts` (unit) · `tests/ui-walk-build.test.ts` (source-grep) · +1 |
-| `undo-btn` | `wired` | `onUndo → inline`, `onUndo → onUndo` | `src/viewer/v3/EditorV3Shell.tsx:1809` | `src/viewer/hooks/__tests__/useUndoRedo.backend.test.ts` (unit) |
-| `v3-outline-item` | `wired` | `onPageSelect → onNavigatePage`, `onNavigatePage → navigateToPage` | `src/viewer/v3/EditorV3Shell.tsx:3137` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `validate-pdfa-btn` | `wired` | `validate_pdfa` | `src/viewer/v3/EditorV3Shell.tsx:3389` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
-| `zoom-fit-width-btn` | `wired` | `onFitToView → fitZoomToWindow` | `src/viewer/v3/EditorV3Shell.tsx:1157` | `tests/viewer-zoom-controls.test.ts` (source-grep) |
-| `zoom-in-btn` | `wired` | `onZoomChange → setZoom`, `setZoom` | `src/viewer/v3/EditorV3Shell.tsx:1147` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-mode-toolbar.test.ts` (source-grep) |
-| `zoom-out-btn` | `wired` | `onZoomChange → setZoom`, `setZoom` | `src/viewer/v3/EditorV3Shell.tsx:1127` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/viewer-mode-toolbar.test.ts` (source-grep) |
-| `zoom-reset-btn` | `wired` | `setZoomPresetsOpen` | `src/viewer/v3/EditorV3Shell.tsx:1137` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/contrast.spec.ts` (e2e) · `tests/viewer-floating-page-indicator.test.ts` (source-grep) · +7 |
+| `sign-cert-pick` | `wired` | `chooseCertificate`, `native file dialog` | `src/viewer/v3/EditorV3Shell.tsx:3755` | `tests/e2e/sign-panel.spec.ts` (e2e) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-v3-sign-panel.test.ts` (source-grep) |
+| `sign-with-certificate` | `wired` | `sign_pdf` | `src/viewer/v3/EditorV3Shell.tsx:3788` | `tests/e2e/sign-panel.spec.ts` (e2e) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-signatures-ui.test.ts` (source-grep) · +1 |
+| `text-box-save` | `wired` | `add_free_text_annotation`, `add_image_annotation`, `add_signature_annotation`, `add_stamp_annotation`, `delete_page_image`, `frontend_log`, `update_annotation_contents` | `src/viewer/v3/EditorV3Shell.tsx:1410` | `src/lib/__tests__/commandBridge.test.ts` (source-grep) · `src/viewer/v3/__tests__/placement.test.ts` (unit) · `tests/ui-walk-build.test.ts` (source-grep) · +1 |
+| `undo-btn` | `wired` | `onUndo → inline`, `onUndo → onUndo` | `src/viewer/v3/EditorV3Shell.tsx:1810` | `src/viewer/hooks/__tests__/useUndoRedo.backend.test.ts` (unit) |
+| `v3-outline-item` | `wired` | `onPageSelect → onNavigatePage`, `onNavigatePage → navigateToPage` | `src/viewer/v3/EditorV3Shell.tsx:3138` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `validate-pdfa-btn` | `wired` | `validate_pdfa` | `src/viewer/v3/EditorV3Shell.tsx:3390` | `tests/viewer-capability-entry-points.test.ts` (source-grep) |
+| `zoom-fit-width-btn` | `wired` | `onFitToView → fitZoomToWindow` | `src/viewer/v3/EditorV3Shell.tsx:1158` | `tests/viewer-zoom-controls.test.ts` (source-grep) |
+| `zoom-in-btn` | `wired` | `onZoomChange → setZoom`, `setZoom` | `src/viewer/v3/EditorV3Shell.tsx:1148` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/ui-walk-build.test.ts` (source-grep) · `tests/viewer-mode-toolbar.test.ts` (source-grep) |
+| `zoom-out-btn` | `wired` | `onZoomChange → setZoom`, `setZoom` | `src/viewer/v3/EditorV3Shell.tsx:1128` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/viewer-mode-toolbar.test.ts` (source-grep) |
+| `zoom-reset-btn` | `wired` | `setZoomPresetsOpen` | `src/viewer/v3/EditorV3Shell.tsx:1138` | `tests/e2e/a11y-core-journeys.spec.ts` (e2e) · `tests/e2e/contrast.spec.ts` (e2e) · `tests/viewer-floating-page-indicator.test.ts` (source-grep) · +7 |
 
 ## Advertised keyboard shortcuts
 

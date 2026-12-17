@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "اختر شهادة وأدخل كلمة مرورها أولاً.",
       "signSaved": "تم حفظ النسخة الموقّعة باسم {{name}}",
       "signFailed": "فشل التوقيع: {{message}}",
+      "signWrongPassword": "كلمة مرور الشهادة غير صحيحة.",
+      "signCertificateUnusable": "لا يمكن استخدام هذه الشهادة: {{reason}}",
       "usageRights": "تمكين Reader (حقوق الاستخدام)",
       "usageRightsInvalidated": "حقوق الاستخدام أُبطلت — تم تحرير هذا الملف، لذلك لم يعد Adobe Reader يعتبره نموذجًا ممكّنًا."
     },

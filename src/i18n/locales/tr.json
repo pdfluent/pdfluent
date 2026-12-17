@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Önce bir sertifika seçin ve şifresini girin.",
       "signSaved": "İmzalı kopya {{name}} olarak kaydedildi",
       "signFailed": "İmzalama başarısız: {{message}}",
+      "signWrongPassword": "Sertifika parolası yanlış.",
+      "signCertificateUnusable": "Bu sertifika kullanılamıyor: {{reason}}",
       "usageRights": "Reader etkinleştirme (kullanım hakları)",
       "usageRightsInvalidated": "Kullanım hakları geçersiz kılındı — bu dosya düzenlendi, bu nedenle Adobe Reader artık onu etkinleştirilmiş bir form olarak görmüyor."
     },

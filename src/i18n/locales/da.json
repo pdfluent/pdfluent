@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Vælg et certifikat, og indtast først dets adgangskode.",
       "signSaved": "Underskrevet kopi gemt som {{name}}",
       "signFailed": "Underskrivning mislykkedes: {{message}}",
+      "signWrongPassword": "Certifikatets adgangskode er forkert.",
+      "signCertificateUnusable": "Dette certifikat kan ikke bruges: {{reason}}",
       "usageRights": "Reader-aktivering (brugsrettigheder)",
       "usageRightsInvalidated": "Brugsrettigheder ugyldiggjort — denne fil blev redigeret, så Adobe Reader ikke længere behandler den som en aktiveret formular."
     },
