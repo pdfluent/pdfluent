@@ -76,6 +76,70 @@ A platform with no rows yet is named in the output and does not fail. A floor
 invented on a platform that never ran is worse than no floor. A row that exists
 and could not be re-measured is exit 2.
 
+## Open/render and Office export in the release suite (S6, #1023)
+
+These two are measured by the release suite rather than by `golden_axes`,
+because the release suite is where a version is tied to a checkout (S0) and
+where `soffice` will eventually open the exports. S6 builds a small seam from
+the checkout (`scripts/quality/suite/axes/measure/`, with `src-tauri`'s own
+lock file and target directory) that calls what the editor calls --
+`OpenDocument::open_bytes`, `render_page`, `convert_doc_to_{docx,xlsx,pptx}` --
+one document per process, five runs each. It does not time the installed app:
+the artefact has no headless entry point, and timing a window is timing the
+window server. The report row names the commit that was measured.
+
+```sh
+# Measure and judge, as part of a release run (S6 is in the default --steps)
+scripts/quality/release_suite.sh --artefact <dmg> --platform macos --machine <class> --keep
+
+# Or only S6, on any machine with the golden set and cargo
+scripts/quality/release_suite.sh --artefact <dmg> --platform macos --machine <class> --steps s6
+
+# Accept the run as the floor, in its own commit naming the ticket
+scripts/quality/suite/axes/bless.sh quality/reports/axes/<run_id>.json 1023
+```
+
+| Capability | Completes | Speed (5 runs) | Fidelity | Fourth axis |
+|---|---|---|---|---|
+| `open_render` | opened and every page rendered | open + render all pages at 1x | `pages_rendered` (share), `nonblank_pages` (count) | peak RSS, MiB: in the run file and on the report row, **not ratcheted** |
+| `export_docx` / `export_xlsx` / `export_pptx` | the converter wrote a file | conversion only | `package_valid` (0/1), `words_retained` (package words / PDF words, capped at 1) | output bytes / input bytes |
+
+Why peak RSS is not a floor yet: the ratchet's size axis has no absolute
+tolerance, so any change at all is a finding, and peak RSS moved by up to 17 %
+between two identical runs of the same twelve documents on one Linux machine
+(2026-12-17). A floor that fails on allocator noise is a gate people learn to
+re-run. Giving it a floor needs either an absolute tolerance in the ratchet or
+a quieter number (the median of the runs in separate processes); that is a
+round of its own.
+
+The judgement is `scripts/quality/ratchet.py`, unchanged: per document, both
+directions, speed advisory on a machine that is not `dedicated`. A capability
+with no rows for the platform is a SKIPPED row with the numbers on it, never a
+PASS, so a release run stays INCOMPLETE until a floor is blessed. A CI run
+(`--mode ci`) leaves S6 out unless `--steps` names it.
+
+What the package check is and is not: `scripts/quality/suite/axes/office_package.mjs`
+reads the zip itself (CRC-checked), checks every XML part for well-formedness,
+every content-type override and internal relationship for a part that exists,
+and the part each format requires. It is not a schema validator; a package can
+pass it and still be refused by Word.
+
+**OWNER / private runner** (none of this is in the public tree):
+
+1. Run S6 on the release Mac with the golden set and `quality/MACHINES.toml`
+   in place, read the numbers on the four rows, and bless the run with
+   `bless.sh` against #1023. Commit `quality/axes/{open_render,export_docx,export_xlsx,export_pptx}.tsv`
+   on its own. Until then S6 is SKIPPED on every release run, by design; a
+   release that cannot wait passes `--steps s1,s2,s3,s4,s5` and the report says
+   S6 was outside its scope.
+2. Windows release lane: the suite drives the build host over ssh and S6 says it
+   did not measure. Run `scripts/quality/suite/axes/measure.sh` on the build
+   host (Git Bash, cargo, the golden set) and bless that run for `windows`.
+3. Not yet measured, each its own round: an SSIM comparison of `render_page`
+   against `mutool draw`, `soffice --headless --convert-to pdf` on each export,
+   peak RSS as a ratcheted axis (above), and peak RSS on Windows at all (the
+   seam reports none there; the run says `null` rather than a zero).
+
 ## Per-capability state
 
 | Capability | Measured today | Platform | Note |
@@ -83,8 +147,8 @@ and could not be re-measured is exit 2.
 | save | yes, seam | darwin | the E8 invariants, now as four numbers |
 | text edit | yes, seam | darwin | `edit_made` and `edit_persisted` are separate axes |
 | PDF/A | retention, stamp, size, speed | darwin | veraPDF conformance only where veraPDF is installed; on the CI runner **unknown** |
-| open/render | no | — | needs the render timing and an SSIM comparison against `mutool draw`; the fourth axis is peak RSS, since output size does not apply |
-| Office export | no | — | needs zip+XML validation in the seam; `soffice` opens it only in the release suite |
+| open/render | yes, release suite S6 (#1023) | darwin, Windows CI lane; no floor blessed yet | open + render every page at 1x; fidelity is `pages_rendered` and `nonblank_pages`; peak RSS is recorded per document but not ratcheted (see below). An SSIM comparison against `mutool draw` is not in it yet |
+| Office export | yes, release suite S6 (#1023) | darwin, Windows CI lane; no floor blessed yet | `export_docx`, `export_xlsx`, `export_pptx`; fidelity is `package_valid` (zip + XML + content types + relationships + required parts) and `words_retained`; size is output/input bytes. `soffice` opening the file is not in it yet |
 | OCR | no | darwin only when it lands | env-gated on a Python runtime; no CI machine is known to have one |
 | forms | no | — | AcroForm on one fixture, XFA on fifteen |
 | signing | no | — | an independent verifier must agree, not only our own reader |

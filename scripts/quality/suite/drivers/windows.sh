@@ -265,3 +265,15 @@ driver_gaps() {
   [ -e "${WORK}/probes/net_observe.rc" ] || \
     printf 'S3|offline:observe|offline|no launch was sampled on the Windows host, so no window of this run was observed\n'
 }
+
+# S6. On the CI lane the suite runs on the Windows runner itself, so the seam is
+# measured here, on Windows. The release lane runs on the Mac and drives the
+# build host over ssh; measuring here would file Mac numbers under a Windows
+# run, so it says it did not measure instead. Running axes/measure.sh on the
+# build host and fetching its probes back is the owner step named in
+# docs/QUALITY_ROUNDS.md.
+driver_axes_where() {
+  if _win_local; then printf 'here'
+  else printf 'skip:the Windows release lane drives the build host over ssh and does not run the axes seam there yet; measure on the host (scripts/quality/suite/axes/measure.sh) and bless its run'
+  fi
+}
