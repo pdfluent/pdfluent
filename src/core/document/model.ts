@@ -346,8 +346,20 @@ export interface TextSpan {
    *  Must be used as the content-stream replacement key sent to the Rust backend. */
   rawText?: string;
 
-  /** Bounding rectangle in page coordinate space (points, origin at bottom-left) */
+  /**
+   * Bounding rectangle in points, origin at the bottom-left corner of the page
+   * as rendered (its CropBox turned by /Rotate), y up. This is the space the
+   * engine extracts text in; it is user space only on an upright page whose
+   * CropBox starts at the origin (S15, src/viewer/geometry/pageSpace.ts).
+   */
   rect: { x: number; y: number; width: number; height: number };
+
+  /**
+   * Which way the run reads on the rendered page, clockwise from left to
+   * right, when that is not left to right: on a turned page, or text set
+   * turned. `rect` is then the box the turned run covers. Absent = 0.
+   */
+  turn?: 90 | 180 | 270;
 
   /** Font size in points */
   fontSize: number;

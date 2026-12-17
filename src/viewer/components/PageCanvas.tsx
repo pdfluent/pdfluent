@@ -23,6 +23,7 @@ import { hitTestText } from '../text/textHoverHitTest';
 import { chooseDoubleClickTarget } from '../text/doubleClickTarget';
 import type { PageTextStructure, TextLineTarget, TextParagraphTarget, TextSpanTarget } from '../text/textInteractionModel';
 import type { TextHoverTarget } from '../text/textHoverHitTest';
+import { spaceOr, textRectToPdf, useStablePageSpace, viewPxRectToPdf, viewPxToPdfPoint, type PageSpace } from '../geometry/pageSpace';
 
 interface PageCanvasProps {
   engine: PdfEngine;
@@ -32,6 +33,12 @@ interface PageCanvasProps {
   textSpans?: TextSpan[];
   pageWidthPt?: number;
   pageHeightPt?: number;
+  /**
+   * The page's visible box and rotation (S15); `pageWidthPt` x `pageHeightPt`
+   * is then its size as rendered. Without it the page is taken as upright
+   * with its box at the origin.
+   */
+  pageSpace?: PageSpace;
   highlights?: Array<{ x: number; y: number; width: number; height: number }>;
   /** All annotations on this page — rendered as clickable markers. */
   clickableAnnotations?: Array<{ id: string; rect: { x: number; y: number; width: number; height: number }; color: string; type?: string }>;
@@ -103,6 +110,7 @@ export const PageCanvas = memo(function PageCanvas({
   textSpans = [],
   pageWidthPt = 595,
   pageHeightPt = 842,
+  pageSpace,
   highlights = [],
   clickableAnnotations = [],
   onAnnotationClick,
@@ -133,6 +141,9 @@ export const PageCanvas = memo(function PageCanvas({
   renderRevision = 0,
   ttsHighlightSpanIndex = -1,
 }: PageCanvasProps) {
+  // Where user space lands on this page, and back (S15).
+  const space = useStablePageSpace(spaceOr(pageSpace, pageWidthPt, pageHeightPt));
+
   // Text interaction hover state (local — ephemeral per-canvas)
   const [hoveredTextTarget, setHoveredTextTarget] = useState<TextHoverTarget | null>(null);
 
@@ -189,7 +200,9 @@ export const PageCanvas = memo(function PageCanvas({
     const paddedW = editingParagraphBounds.width + padPt * 2;
     const paddedH = editingParagraphBounds.height + padPt * 2;
 
-    // Convert PDF bounds to physical pixel coordinates
+    // Convert PDF bounds to physical pixel coordinates. The paragraph is in
+    // text space (the rendered page, y up), so the upright formula on the
+    // rendered size is right on a turned or cropped page too (S15).
     const physX = Math.floor(paddedX * scaleX);
     const physY = Math.floor((pageHeightPt - paddedY - paddedH) * scaleY);
     const physW = Math.ceil(paddedW * scaleX);
@@ -266,23 +279,15 @@ export const PageCanvas = memo(function PageCanvas({
     }
   }, [canvasRef, editingParagraphBounds, loading, zoom, pageWidthPt, pageHeightPt]);
 
-  // Build a normalized PDF rect from two DOM corner points
+  // Build a normalized PDF rect from two DOM corner points, through the
+  // page's box and rotation (S15).
   function makePdfRect(ax: number, ay: number, bx: number, by: number) {
-    const domLeft = Math.min(ax, bx);
-    const domTop = Math.min(ay, by);
-    const domRight = Math.max(ax, bx);
-    const domBottom = Math.max(ay, by);
-    const width = (domRight - domLeft) / zoom;
-    const height = (domBottom - domTop) / zoom;
-    const x = domLeft / zoom;
-    // PDF Y is from the bottom of the page
-    const y = pageHeightPt - (domBottom / zoom);
-    return { x, y, width, height };
+    return viewPxRectToPdf(ax, ay, bx, by, space, zoom);
   }
 
   /** A DOM point on the page, in PDF coordinates (origin bottom-left, points). */
   function toPdfPoint(domX: number, domY: number): [number, number] {
-    return [domX / zoom, pageHeightPt - domY / zoom];
+    return viewPxToPdfPoint(domX, domY, space, zoom);
   }
 
   function handlePageMouseDown(e: React.MouseEvent<HTMLDivElement>) {
@@ -455,20 +460,27 @@ export const PageCanvas = memo(function PageCanvas({
     window.getSelection()?.removeAllRanges();
   }, []);
 
+  // A selection is in text space (the spans' space); the annotation made from
+  // it is in user space (S15).
+  const selectionToPdf = useCallback(
+    (rects: TextSelectionInfo['pdfRects']) => rects.map(r => textRectToPdf(r, space)),
+    [space],
+  );
+
   const handleSelectionHighlight = useCallback((rects: TextSelectionInfo['pdfRects']) => {
-    onSelectionMarkup?.('highlight', rects);
+    onSelectionMarkup?.('highlight', selectionToPdf(rects));
     handleSelectionDismiss();
-  }, [onSelectionMarkup, handleSelectionDismiss]);
+  }, [onSelectionMarkup, handleSelectionDismiss, selectionToPdf]);
 
   const handleSelectionUnderline = useCallback((rects: TextSelectionInfo['pdfRects']) => {
-    onSelectionMarkup?.('underline', rects);
+    onSelectionMarkup?.('underline', selectionToPdf(rects));
     handleSelectionDismiss();
-  }, [onSelectionMarkup, handleSelectionDismiss]);
+  }, [onSelectionMarkup, handleSelectionDismiss, selectionToPdf]);
 
   const handleSelectionStrikethrough = useCallback((rects: TextSelectionInfo['pdfRects']) => {
-    onSelectionMarkup?.('strikeout', rects);
+    onSelectionMarkup?.('strikeout', selectionToPdf(rects));
     handleSelectionDismiss();
-  }, [onSelectionMarkup, handleSelectionDismiss]);
+  }, [onSelectionMarkup, handleSelectionDismiss, selectionToPdf]);
 
   const handleSelectionCopy = useCallback((text: string) => {
     // Say so only when the clipboard took it: "Copied" over a refused write
@@ -506,11 +518,11 @@ export const PageCanvas = memo(function PageCanvas({
   }, [textSelection, textStructure, hoveredTextTarget, selectedTextTarget, onTextTargetDoubleClick, handleSelectionDismiss]);
 
   // For text-markup tools, forward text selection; for rectangle, suppress it
-  const textSelectionCallback = (activeAnnotationTool === 'highlight' ||
+  const textSelectionCallback = (onTextSelection && (activeAnnotationTool === 'highlight' ||
     activeAnnotationTool === 'underline' ||
     activeAnnotationTool === 'strikeout' ||
-    activeAnnotationTool === 'redaction')
-    ? onTextSelection
+    activeAnnotationTool === 'redaction'))
+    ? (rects: TextSelectionInfo['pdfRects']) => onTextSelection(selectionToPdf(rects))
     : undefined;
 
   // Show floating toolbar when text is selected without an active annotation tool
@@ -573,6 +585,7 @@ export const PageCanvas = memo(function PageCanvas({
             highlights={highlights}
             pageWidthPt={pageWidthPt}
             pageHeightPt={pageHeightPt}
+            pageSpace={space}
             zoom={zoom}
             clickableAnnotations={clickableAnnotations}
             onAnnotationClick={onAnnotationClick}

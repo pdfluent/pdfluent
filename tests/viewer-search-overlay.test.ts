@@ -83,8 +83,10 @@ describe('AnnotationOverlay — search-highlight rendering', () => {
   it('applies coordinate transform (PDF → DOM space)', () => {
     const shStart = overlaySource.indexOf('searchHighlights.map(');
     const mapBlock = overlaySource.slice(shStart, shStart + 400);
-    expect(mapBlock).toContain('pageHeightPt');
-    expect(mapBlock).toContain('zoom');
+    // Search hits are span rects, in text space (S15): the upright mapping
+    // on the rendered page size.
+    expect(mapBlock).toContain('textBoxOf(h)');
+    expect(overlaySource).toContain('pdfXywhToView(r, uprightPageSpace(pageWidthPt, pageHeightPt), zoom)');
   });
 });
 

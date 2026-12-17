@@ -5,6 +5,7 @@
 // of its components (including the embedded PDF engine), requires a licence.
 // See https://pdfluent.com/license for terms.
 
+import { runBox, runTurnOf } from '../../../viewer/geometry/pageSpace';
 import { invokeCommand as invoke } from '../../../lib/commandBridge';
 import type { PdfDocument, TextSpan } from '../../../core/document';
 import type { EngineResult, AsyncEngineResult } from '../../../core/engine/types';
@@ -110,9 +111,14 @@ export class TauriQueryEngine implements QueryEngine {
       const spans = await invoke<TextSpanInfo[]>('get_page_text_spans', { pageIndex });
       return {
         success: true,
-        value: spans.map((s): TextSpan => ({
+        value: spans.map((s): TextSpan => {
+          // The engine gives the run's origin, length and size, not the box a
+          // turned run covers (S15).
+          const turn = runTurnOf(s.transform);
+          return {
           text: s.text,
-          rect: { x: s.x, y: s.y, width: s.width, height: s.height },
+          rect: runBox(s.x, s.y, s.width, s.height, turn),
+          ...(turn !== 0 && { turn }),
           fontSize: s.font_size,
           // G1 metadata (present when sdkTextMetadata=true in editorFeatureFlags)
           ...(s.fontName !== undefined && { fontName: s.fontName }),
@@ -124,7 +130,8 @@ export class TauriQueryEngine implements QueryEngine {
             charBounds: s.charBounds.map(([x0, , x1]) => ({ x: x0, width: x1 - x0 })),
           }),
           ...(s.widthSource !== undefined && { widthSource: s.widthSource }),
-        })),
+          };
+        }),
       };
     } catch (e) {
       return { success: false, error: { code: 'internal-error', message: String(e) } };

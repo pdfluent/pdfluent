@@ -8,7 +8,7 @@
 import React, { useCallback } from 'react';
 import type { FormFieldModelDto } from '../../lib/tauri-api';
 import type { FieldLocalValue } from '../hooks/useFormModel';
-import { pdfRectToView, uprightPageSpace, type PageSpace } from '../geometry/pageSpace';
+import { pdfRectToView, uprightPageSpace, type PageRotation, type PageSpace } from '../geometry/pageSpace';
 
 /**
  * First-class AcroForm overlay: renders interactive HTML inputs over the page
@@ -58,6 +58,23 @@ function boxOf(rect: [number, number, number, number], space: PageSpace, zoom: n
   return pdfRectToView(rect, space, zoom);
 }
 
+/**
+ * The box a field's input is laid out in before it is turned with the page
+ * (S15): on a page turned a quarter, the field's own width runs down the
+ * screen, so the input is laid out with width and height swapped and turned
+ * about its centre onto `box`. The text in it then reads along the field, as
+ * the renderer draws the field's value.
+ */
+function uprightBox(box: Box, rotation: PageRotation): Box {
+  if (rotation !== 90 && rotation !== 270) return box;
+  return {
+    left: box.left + (box.width - box.height) / 2,
+    top: box.top + (box.height - box.width) / 2,
+    width: box.height,
+    height: box.width,
+  };
+}
+
 function fontPx(field: FormFieldModelDto, box: Box, zoom: number): number {
   const ptHeight = box.height / zoom;
   const auto = Math.min(ptHeight * 0.66, 12);
@@ -93,12 +110,17 @@ export function FormOverlay({
     [onTab],
   );
 
+  const space = pageSpace ?? uprightPageSpace(0, pageHeightPt);
+  /** A text or choice field's input box, laid out upright (see `uprightBox`). */
+  const fieldBox = (rect: [number, number, number, number]) => uprightBox(boxOf(rect, space, zoom), space.rotation);
+
   const baseStyle = (box: Box, readOnly: boolean): React.CSSProperties => ({
     position: 'absolute',
     left: box.left,
     top: box.top,
     width: box.width,
     height: box.height,
+    transform: space.rotation !== 0 ? `rotate(${space.rotation}deg)` : undefined,
     boxSizing: 'border-box',
     pointerEvents: 'auto',
     margin: 0,
@@ -112,19 +134,18 @@ export function FormOverlay({
     opacity: readOnly ? 0.7 : 1,
   });
 
-  const space = pageSpace ?? uprightPageSpace(0, pageHeightPt);
   const elements: React.ReactNode[] = [];
 
   for (const field of fields) {
     const onThisPage = field.widgets.filter(w => w.pageIndex === pageIndex);
     const w0 = onThisPage[0];
     if (!w0) continue;
-    const fpx = fontPx(field, boxOf(w0.rect, space, zoom), zoom);
+    const fpx = fontPx(field, fieldBox(w0.rect), zoom);
     const v = values[field.name];
 
     switch (field.kind.type) {
       case 'text': {
-        const box = boxOf(w0.rect, space, zoom);
+        const box = fieldBox(w0.rect);
         const strVal = typeof v === 'string' ? v : '';
         const align = field.quadding === 1 ? 'center' : field.quadding === 2 ? 'right' : 'left';
         if (field.kind.multiline) {
@@ -292,7 +313,7 @@ export function FormOverlay({
 
       case 'comboBox':
       case 'listBox': {
-        const box = boxOf(w0.rect, space, zoom);
+        const box = fieldBox(w0.rect);
         const options = field.kind.options;
         const editable = field.kind.type === 'comboBox' && field.kind.editable;
         const isMultiSelect = field.kind.type === 'listBox' && field.kind.multiSelect;

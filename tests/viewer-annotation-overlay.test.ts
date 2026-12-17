@@ -76,20 +76,18 @@ describe('AnnotationOverlay — structure', () => {
 // ---------------------------------------------------------------------------
 
 describe('AnnotationOverlay — coordinate transform', () => {
-  it('computes domX = h.x * zoom', () => {
-    expect(overlaySource).toContain('h.x * zoom');
+  // S15: through the page's visible box and rotation; the geometry is pinned
+  // in src/viewer/geometry/__tests__/pageSpace.test.ts.
+  it('maps each highlight through the page space', () => {
+    expect(overlaySource).toContain('boxOf(h)');
+    expect(overlaySource).toContain('pdfXywhToView(r, space, zoom)');
   });
 
-  it('computes domY using pageHeightPt to flip Y axis', () => {
-    expect(overlaySource).toContain('pageHeightPt - h.y - h.height');
-  });
-
-  it('computes domW = h.width * zoom', () => {
-    expect(overlaySource).toContain('h.width * zoom');
-  });
-
-  it('computes domH = h.height * zoom', () => {
-    expect(overlaySource).toContain('h.height * zoom');
+  it('upright, the mapping is x * zoom and (pageHeightPt - y - h) * zoom', async () => {
+    const { pdfXywhToView, uprightPageSpace } = await import('../src/viewer/geometry/pageSpace');
+    expect(pdfXywhToView({ x: 10, y: 700, width: 50, height: 12 }, uprightPageSpace(595, 842), 2)).toEqual({
+      left: 20, top: (842 - 700 - 12) * 2, width: 100, height: 24,
+    });
   });
 });
 

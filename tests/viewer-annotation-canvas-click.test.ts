@@ -91,9 +91,9 @@ describe('AnnotationOverlay — annotation marker rendering', () => {
     // Look backward for coordinate transform — use a wider window because type-specific
     // branching and hover state declarations add more code between coordinates and first marker.
     const precedingSlice = annotOverlaySource.slice(Math.max(0, markerStart - 900), markerStart);
-    expect(precedingSlice).toContain('mark.rect.y');
-    expect(precedingSlice).toContain('mark.rect.height');
-    expect(precedingSlice).toContain('pageHeightPt -');
+    // Through the same page space as the highlights (S15; the geometry is
+    // pinned in src/viewer/geometry/__tests__/pageSpace.test.ts).
+    expect(precedingSlice).toContain('boxOf(mark.rect)');
   });
 
   it('calls onAnnotationClick with mark.id on click', () => {

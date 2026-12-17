@@ -10,10 +10,17 @@ import {
   isMovableAnnotation,
   moveRect,
   resizeRect,
-  screenDeltaToPdf,
   type PdfRect,
   type ResizeHandle,
 } from '../interaction/annotationGeometry';
+import {
+  pdfPointToViewPx,
+  pdfXywhToView,
+  spaceOr,
+  uprightPageSpace,
+  viewDeltaToPdf,
+  type PageSpace,
+} from '../geometry/pageSpace';
 
 /** A drag in progress on the selected annotation: the whole box or one corner. */
 interface DragState {
@@ -47,12 +54,18 @@ interface AnnotationOverlayProps {
   highlights: Array<{ x: number; y: number; width: number; height: number }>;
   pageWidthPt: number;
   pageHeightPt: number;
+  /**
+   * The page's visible box and rotation (S15). Without it the page is taken
+   * as upright with its box at the origin, `pageWidthPt` x `pageHeightPt`.
+   */
+  pageSpace?: PageSpace;
   zoom: number;
   /** All annotations on this page — rendered as clickable markers behind the active highlight. */
   clickableAnnotations?: AnnotationMark[];
   /** Called when the user clicks an annotation marker. */
   onAnnotationClick?: (annotationId: string) => void;
-  /** Search result rectangles for the current page — rendered as semi-transparent yellow highlights. */
+  /** Search result rectangles for the current page — rendered as semi-transparent yellow highlights.
+   *  In text space, like the spans they come from (S15); everything else here is user space. */
   searchHighlights?: Array<{ x: number; y: number; width: number; height: number }>;
   /** Index within searchHighlights that is the active result (orange highlight). */
   activeSearchHighlightIdx?: number;
@@ -73,8 +86,9 @@ interface AnnotationOverlayProps {
 
 export const AnnotationOverlay = memo(function AnnotationOverlay({
   highlights,
-  pageWidthPt: _pageWidthPt,
+  pageWidthPt,
   pageHeightPt,
+  pageSpace,
   zoom,
   clickableAnnotations = [],
   onAnnotationClick,
@@ -91,13 +105,24 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
   // A drag ends in a click on the same mark; that click must not toggle the
   // selection off again.
   const suppressClickRef = useRef(false);
+  const space = spaceOr(pageSpace, pageWidthPt, pageHeightPt);
+  // The latest page space for the drag listeners, which outlive a render.
+  const spaceRef = useRef(space);
+  useEffect(() => { spaceRef.current = space; });
+  /** A user-space rectangle to its SVG box on the rendered page. */
+  const boxOf = (r: { x: number; y: number; width: number; height: number }) => pdfXywhToView(r, space, zoom);
+  /** A text-space rectangle (search hits come from the text spans) to its SVG box. */
+  const textBoxOf = (r: { x: number; y: number; width: number; height: number }) =>
+    pdfXywhToView(r, uprightPageSpace(pageWidthPt, pageHeightPt), zoom);
+  const at = (x: number, y: number) => pdfPointToViewPx(x, y, space, zoom);
 
   useEffect(() => {
     if (!drag) return;
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
       if (!d) return;
-      const { dx, dy } = screenDeltaToPdf(e.clientX - d.startX, e.clientY - d.startY, zoom);
+      // On a turned page a drag to the right on screen is not +x in user space.
+      const { dx, dy } = viewDeltaToPdf(e.clientX - d.startX, e.clientY - d.startY, spaceRef.current, zoom);
       const current = d.grip === 'move' ? moveRect(d.origin, dx, dy) : resizeRect(d.origin, d.grip, dx, dy);
       dragRef.current = { ...d, current };
       setDrag(dragRef.current);
@@ -157,10 +182,7 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
       {/* Search highlights — rendered at the bottom so other overlays stay dominant */}
       {searchHighlights.map((h, idx) => {
         const isActive = idx === activeSearchHighlightIdx;
-        const domX = h.x * zoom;
-        const domY = (pageHeightPt - h.y - h.height) * zoom;
-        const domW = h.width * zoom;
-        const domH = h.height * zoom;
+        const { left: domX, top: domY, width: domW, height: domH } = textBoxOf(h);
         return (
           <rect
             key={`search-${idx}`}
@@ -179,10 +201,7 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
 
       {/* Clickable annotation markers — type-specific rendering */}
       {clickableAnnotations.map((mark) => {
-        const domX = mark.rect.x * zoom;
-        const domY = (pageHeightPt - mark.rect.y - mark.rect.height) * zoom;
-        const domW = mark.rect.width * zoom;
-        const domH = mark.rect.height * zoom;
+        const { left: domX, top: domY, width: domW, height: domH } = boxOf(mark.rect);
         const isSelected = mark.id === selectedAnnotationId;
         const isHovered = mark.id === hoveredMarkId;
         const t = mark.type ?? 'text';
@@ -192,16 +211,18 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
         };
 
         if (t === 'underline') {
-          // Underline: thin colored line at the bottom of the rect
-          const lineY = domY + domH;
+          // Underline: thin colored line along the bottom of the rect in user
+          // space, which is not the bottom on screen on a turned page.
+          const [ux1, uy1] = at(mark.rect.x, mark.rect.y);
+          const [ux2, uy2] = at(mark.rect.x + mark.rect.width, mark.rect.y);
           return (
             <line
               key={mark.id}
               data-testid="annotation-marker"
-              x1={domX}
-              y1={lineY}
-              x2={domX + domW}
-              y2={lineY}
+              x1={ux1}
+              y1={uy1}
+              x2={ux2}
+              y2={uy2}
               stroke={mark.color}
               strokeWidth={isSelected ? 2.5 : isHovered ? 2 : 1.5}
               strokeOpacity={isHovered ? '1' : '0.9'}
@@ -214,15 +235,17 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
 
         if (t === 'strikeout') {
           // Strikeout: thin colored line through the middle of the rect
-          const midY = domY + domH / 2;
+          const midY = mark.rect.y + mark.rect.height / 2;
+          const [sx1, sy1] = at(mark.rect.x, midY);
+          const [sx2, sy2] = at(mark.rect.x + mark.rect.width, midY);
           return (
             <line
               key={mark.id}
               data-testid="annotation-marker"
-              x1={domX}
-              y1={midY}
-              x2={domX + domW}
-              y2={midY}
+              x1={sx1}
+              y1={sy1}
+              x2={sx2}
+              y2={sy2}
               stroke={mark.color}
               strokeWidth={isSelected ? 2.5 : isHovered ? 2 : 1.5}
               strokeOpacity={isHovered ? '1' : '0.9'}
@@ -355,10 +378,10 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
       {frame && selectedMark && (
         <g data-testid="annotation-selection-frame">
           <rect
-            x={frame.x * zoom}
-            y={(pageHeightPt - frame.y - frame.height) * zoom}
-            width={frame.width * zoom}
-            height={frame.height * zoom}
+            x={boxOf(frame).left}
+            y={boxOf(frame).top}
+            width={boxOf(frame).width}
+            height={boxOf(frame).height}
             fill="var(--selection-on-page-fill)"
             stroke="var(--selection-on-page-strong)"
             strokeWidth="1.5"
@@ -368,8 +391,12 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
             onClick={() => { clickMark(selectedMark.id); }}
           />
           {HANDLES.map(h => {
-            const hx = (h === 'nw' || h === 'sw' ? frame.x : frame.x + frame.width) * zoom;
-            const hy = (pageHeightPt - (h === 'nw' || h === 'ne' ? frame.y + frame.height : frame.y)) * zoom;
+            // The handle names are corners in user space; on a turned page
+            // the 'nw' corner is drawn wherever the page turned it to.
+            const [hx, hy] = at(
+              h === 'nw' || h === 'sw' ? frame.x : frame.x + frame.width,
+              h === 'nw' || h === 'ne' ? frame.y + frame.height : frame.y,
+            );
             return (
               <rect
                 key={h}
@@ -391,10 +418,7 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
 
       {/* Active annotation highlight — on top of markers */}
       {highlights.map((h, idx) => {
-        const domX = h.x * zoom;
-        const domY = (pageHeightPt - h.y - h.height) * zoom;
-        const domW = h.width * zoom;
-        const domH = h.height * zoom;
+        const { left: domX, top: domY, width: domW, height: domH } = boxOf(h);
         return (
           <rect
             key={idx}
@@ -413,10 +437,10 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
       {draftRect && (
         <rect
           data-testid="annotation-draft-rect"
-          x={draftRect.x * zoom}
-          y={(pageHeightPt - draftRect.y - draftRect.height) * zoom}
-          width={draftRect.width * zoom}
-          height={draftRect.height * zoom}
+          x={boxOf(draftRect).left}
+          y={boxOf(draftRect).top}
+          width={boxOf(draftRect).width}
+          height={boxOf(draftRect).height}
           fill="var(--selection-on-page-fill)"
           stroke="var(--selection-on-page-strong)"
           strokeWidth="1.5"
@@ -428,7 +452,7 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
       {draftInk && draftInk.length > 1 && (
         <polyline
           data-testid="annotation-draft-ink"
-          points={draftInk.map(([x, y]) => `${x * zoom},${(pageHeightPt - y) * zoom}`).join(' ')}
+          points={draftInk.map(([x, y]) => at(x, y).join(',')).join(' ')}
           fill="none"
           stroke="var(--selection-on-page-strong)"
           strokeWidth="2"

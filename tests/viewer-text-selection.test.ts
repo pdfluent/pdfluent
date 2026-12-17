@@ -86,16 +86,17 @@ describe('TextLayer — structure', () => {
 // ---------------------------------------------------------------------------
 
 describe('TextLayer — coordinate transform', () => {
-  it('computes domX = span.rect.x * zoom', () => {
-    expect(textLayerSource).toContain('span.rect.x * zoom');
+  // S15: placed by runPlacement, which turns a run the way it reads; the
+  // geometry is pinned in src/viewer/geometry/__tests__/pageSpace.test.ts.
+  it('places each run with runPlacement on the rendered page height', () => {
+    expect(textLayerSource).toContain('runPlacement(span.rect, span.turn ?? 0, pageHeightPt, zoom)');
   });
 
-  it('computes domY using pageHeightPt to flip Y axis', () => {
-    expect(textLayerSource).toContain('pageHeightPt - span.rect.y - span.rect.height');
-  });
-
-  it('computes domWidth = span.rect.width * zoom', () => {
-    expect(textLayerSource).toContain('span.rect.width * zoom');
+  it('an upright run keeps domX = x * zoom, domY = (pageHeightPt - y - h) * zoom', async () => {
+    const { runPlacement } = await import('../src/viewer/geometry/pageSpace');
+    expect(runPlacement({ x: 10, y: 700, width: 50, height: 12 }, 0, 842, 2)).toEqual({
+      left: 20, top: (842 - 700 - 12) * 2, width: 100, height: 24, rotate: 0,
+    });
   });
 
   it('applies zoom to fontSize', () => {

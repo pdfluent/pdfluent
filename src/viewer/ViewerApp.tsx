@@ -1992,6 +1992,7 @@ export function ViewerApp() {
                           textSpans={spansForPage(pageSpans, pdfDoc.id, i, pageRevision(revision, i)) ?? NO_SPANS}
                           pageWidthPt={pageW}
                           pageHeightPt={pageH}
+                          pageSpace={pageSpace}
                           highlights={isCurrentPage ? activeHighlights : []}
                           clickableAnnotations={isCurrentPage ? pageAnnotationMarks : []}
                           onAnnotationClick={isCurrentPage ? handleAnnotationClick : undefined}

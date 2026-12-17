@@ -8,6 +8,7 @@
 import { useRef, useState, useLayoutEffect, memo } from 'react';
 import type { TextSpan } from '../../core/document';
 import { getEditorFontFamily, toEditorTextSpan } from '../text/editorTextSpan';
+import { runPlacement, turnedStyle, type PdfXywh } from '../geometry/pageSpace';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -28,7 +29,8 @@ interface TextLayerProps {
   pageHeightPt: number;
   zoom: number;
   /** Called when the user releases the mouse with a non-empty text selection.
-   *  Rects are in PDF coordinate space (y increases from bottom). */
+   *  Rects are in text space (the spans' space: the rendered page, y up from
+   *  its bottom); PageCanvas moves them to user space (S15). */
   onTextSelection?: (rects: Array<{ x: number; y: number; width: number; height: number }>) => void;
   /** Called when text is selected without an active annotation tool — shows floating toolbar. */
   onSelectionPopup?: (info: SelectionPopupInfo) => void;
@@ -69,6 +71,33 @@ function rectsOverlap(
   );
 }
 
+/**
+ * The rectangles of a selection on the rendered page (client pixels, as
+ * `Range.getClientRects` gives them) in text space: points from the rendered
+ * page's bottom-left corner, y up, the space the spans are in
+ * (src/viewer/geometry/pageSpace.ts). `origin` is the page's top-left corner
+ * in client pixels and `pageHeightPt` the rendered page's height.
+ */
+export function clientRectsToPdf(
+  rects: ReadonlyArray<{ left: number; top: number; width: number; height: number }>,
+  origin: { left: number; top: number },
+  pageHeightPt: number,
+  zoom: number,
+): PdfXywh[] {
+  return rects
+    .filter(r => r.width > 1 && r.height > 1)
+    .map(r => {
+      const relX = r.left - origin.left;
+      const relY = r.top - origin.top;
+      const w = r.width / zoom;
+      const h = r.height / zoom;
+      const x = relX / zoom;
+      // PDF Y: bottom of the rect in PDF space (Y increases upward from page bottom)
+      const y = pageHeightPt - (relY / zoom) - h;
+      return { x, y, width: w, height: h };
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Span Item Component (Supports scaleX scaling)
 // ---------------------------------------------------------------------------
@@ -95,10 +124,12 @@ const TextSpanItem = memo(function TextSpanItem({
   const elementRef = useRef<HTMLSpanElement>(null);
   const [scaleX, setScaleX] = useState(1);
 
-  const domX = span.rect.x * zoom;
-  const domY = (pageHeightPt - span.rect.y - span.rect.height) * zoom;
-  const domWidth = span.rect.width * zoom;
-  const domHeight = span.rect.height * zoom;
+  // Laid out reading left to right at the run's own top-left corner and
+  // turned about that corner the way the run reads, so on a turned page it
+  // lies on the rendered glyphs (S15). Unturned: top = (pageHeightPt - y - h) * zoom.
+  const placement = runPlacement(span.rect, span.turn ?? 0, pageHeightPt, zoom);
+  const domWidth = placement.width;
+  const domHeight = placement.height;
 
   useLayoutEffect(() => {
     const el = elementRef.current;
@@ -122,8 +153,7 @@ const TextSpanItem = memo(function TextSpanItem({
       data-span-index={idx}
       style={{
         position: 'absolute',
-        left: domX,
-        top: domY,
+        ...turnedStyle(placement, scaleX !== 1 ? `scaleX(${scaleX})` : undefined),
         width: 'max-content',
         height: domHeight,
         fontSize: span.fontSize * zoom,
@@ -136,8 +166,6 @@ const TextSpanItem = memo(function TextSpanItem({
         visibility: isHidden ? 'hidden' : 'visible',
         backgroundColor: isTtsActive ? 'rgba(255, 215, 0, 0.45)' : undefined,
         borderRadius: isTtsActive ? '2px' : undefined,
-        transformOrigin: 'left top',
-        transform: scaleX !== 1 ? `scaleX(${scaleX})` : undefined,
         display: 'inline-block',
       }}
     >
@@ -173,18 +201,7 @@ export const TextLayer = memo(function TextLayer({
     const container = containerRef.current;
     if (!container) return;
     const containerBounds = container.getBoundingClientRect();
-    const pdfRects = domRects
-      .filter(r => r.width > 1 && r.height > 1)
-      .map(r => {
-        const relX = r.left - containerBounds.left;
-        const relY = r.top - containerBounds.top;
-        const w = r.width / zoom;
-        const h = r.height / zoom;
-        const x = relX / zoom;
-        // PDF Y: bottom of the rect in PDF space (Y increases upward from page bottom)
-        const y = pageHeightPt - (relY / zoom) - h;
-        return { x, y, width: w, height: h };
-      });
+    const pdfRects = clientRectsToPdf(domRects, containerBounds, pageHeightPt, zoom);
     if (pdfRects.length === 0) return;
 
     // Active annotation tool: create markup immediately and clear selection

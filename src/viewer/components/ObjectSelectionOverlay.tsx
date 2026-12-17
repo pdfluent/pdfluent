@@ -27,6 +27,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LayoutObject, LayoutRect } from '../layout/objectDetection';
+import { pdfXywhToView, type PageSpace } from '../geometry/pageSpace';
 
 // ---------------------------------------------------------------------------
 // Handle positions
@@ -60,12 +61,17 @@ export const HANDLE_CURSORS: Record<ResizeHandle, string> = {
  *
  * domX = rect.x * zoom
  * domY = (pageHeightPt - rect.y - rect.height) * zoom
+ *
+ * With `space`, the page's visible box and rotation are used instead (S15).
  */
 export function pdfRectToDom(
   rect: LayoutRect,
   pageHeightPt: number,
   zoom: number,
+  space?: PageSpace,
 ): { left: number; top: number; width: number; height: number } {
+  // A turned or cropped page (S15): through the page's box and rotation.
+  if (space) return pdfXywhToView(rect, space, zoom);
   return {
     left: rect.x * zoom,
     top: (pageHeightPt - rect.y - rect.height) * zoom,
@@ -130,6 +136,8 @@ export interface ObjectSelectionOverlayProps {
   activeHandle: ResizeHandle | null;
   /** Page height in PDF points (for Y-flip). */
   pageHeightPt: number;
+  /** The page's visible box and rotation (S15); without it, upright at the origin. */
+  pageSpace?: PageSpace;
   /** Current zoom level. */
   zoom: number;
   /** Called when user hovers over an object. */
@@ -150,6 +158,7 @@ export function ObjectSelectionOverlay({
   selectedId,
   activeHandle: _activeHandle,
   pageHeightPt,
+  pageSpace,
   zoom,
   onHover,
   onSelect,
@@ -162,7 +171,7 @@ export function ObjectSelectionOverlay({
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
     >
       {objects.map(obj => {
-        const domRect = pdfRectToDom(obj.rect, pageHeightPt, zoom);
+        const domRect = pdfRectToDom(obj.rect, pageHeightPt, zoom, pageSpace);
         const isHovered = obj.id === hoveredId;
         const isSelected = obj.id === selectedId;
 

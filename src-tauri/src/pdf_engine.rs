@@ -7727,6 +7727,79 @@ mod tests {
         }
     }
 
+    /// [`s14_page_bytes`] with a line of 20 pt Helvetica text "Hello" set at
+    /// user-space (100, 700) in place of the box.
+    fn s15_text_page_bytes(rotate: i64, crop: Option<[i64; 4]>) -> Vec<u8> {
+        use lopdf::{dictionary, Object};
+        let raw = s14_page_bytes(rotate, crop);
+        let mut doc = lopdf::Document::load_mem(&raw).expect("reload S14 fixture");
+        let page_id = *doc.get_pages().get(&1).expect("page 1");
+        let font_id = doc.add_object(Object::Dictionary(dictionary! {
+            "Type" => "Font",
+            "Subtype" => "Type1",
+            "BaseFont" => "Helvetica",
+        }));
+        let content_id = doc.add_object(Object::Stream(lopdf::Stream::new(
+            dictionary! {},
+            b"BT /F1 20 Tf 100 700 Td (Hello) Tj ET".to_vec(),
+        )));
+        if let Ok(Object::Dictionary(ref mut d)) = doc.get_object_mut(page_id) {
+            d.set("Contents", Object::Reference(content_id));
+            d.set(
+                "Resources",
+                Object::Dictionary(dictionary! {
+                    "Font" => Object::Dictionary(dictionary! { "F1" => Object::Reference(font_id) }),
+                }),
+            );
+        }
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).expect("serialize S15 fixture");
+        bytes
+    }
+
+    // S15: which space the engine's text spans are in. Not user space: a
+    // span's x/y is its first glyph's origin on the page as rendered (the
+    // CropBox turned by /Rotate), in points from the rendered page's
+    // bottom-left corner, y up; its width runs along the text whatever the
+    // turn, and `transform` says which way the text reads. On a turned page
+    // the glyphs come back one span each, or a few, and the width of a span
+    // of several turned glyphs is not their length ("llo" reports one
+    // glyph's width at this pin). src/viewer/geometry/pageSpace.ts
+    // (`runTurnOf`, `runBox`, `textRectToPdf`) is written against exactly
+    // this, and its vitest table builds its engine spans the same way.
+    #[test]
+    fn text_spans_are_in_the_rendered_page_space() {
+        let crop = Some([50, 100, 550, 750]);
+        // /Rotate, CropBox, the origin of "Hello" (set at user space (100, 700))
+        // on the rendered page with y up, and the reading direction (a, b).
+        type Case = (i64, Option<[i64; 4]>, [f64; 2], [f64; 2]);
+        let cases: [Case; 6] = [
+            (0, None, [100.0, 700.0], [1.0, 0.0]),
+            (90, None, [700.0, 500.0], [0.0, -1.0]),
+            (180, None, [500.0, 100.0], [-1.0, 0.0]),
+            (270, None, [100.0, 100.0], [0.0, 1.0]),
+            (0, crop, [50.0, 600.0], [1.0, 0.0]),
+            (90, crop, [600.0, 450.0], [0.0, -1.0]),
+        ];
+        for (rotate, crop, origin, dir) in cases {
+            let mut doc =
+                OpenDocument::open_bytes(s15_text_page_bytes(rotate, crop)).expect("open");
+            let spans = doc.extract_page_text_spans(0).expect("spans");
+            let text: String = spans.iter().map(|s| s.text.as_str()).collect();
+            assert_eq!(text, "Hello", "/Rotate {rotate}, CropBox {crop:?}");
+            let first = &spans[0];
+            let at = [first.x, first.y];
+            let close = at.iter().zip(origin.iter()).all(|(g, w)| (g - w).abs() < 0.5);
+            assert!(close, "/Rotate {rotate}, CropBox {crop:?}: first glyph at {at:?}, expected {origin:?}");
+            assert!((first.height - 20.0).abs() < 0.5, "height is the size across the text");
+            let t = first.transform.expect("transform");
+            let len = (t[0] * t[0] + t[1] * t[1]).sqrt();
+            let got = [t[0] / len, t[1] / len];
+            let same = got.iter().zip(dir.iter()).all(|(g, w)| (g - w).abs() < 1e-6);
+            assert!(same, "/Rotate {rotate}, CropBox {crop:?}: reads {got:?}, expected {dir:?}");
+        }
+    }
+
     // J-77: the engine's `Position::Center` puts the *start* of the text at the
     // page centre, so a 72 pt "CONFIDENTIAL" at 45 degrees ran off the top-right
     // corner of a Letter page. SDK 1.7's text extraction stops at the page

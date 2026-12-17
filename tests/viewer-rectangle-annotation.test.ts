@@ -131,7 +131,9 @@ describe('PageCanvas — mouse handlers for rectangle drawing', () => {
     const fnStart = pageCanvasSource.indexOf('function makePdfRect');
     const fnEnd = pageCanvasSource.indexOf('\n  }', fnStart) + 4;
     const fnBody = pageCanvasSource.slice(fnStart, fnEnd);
-    expect(fnBody).toContain('pageHeightPt -');
+    // Through the page's visible box and rotation (S15); the behaviour is
+    // pinned in src/viewer/geometry/__tests__/pageSpace.test.ts.
+    expect(fnBody).toContain('viewPxRectToPdf(ax, ay, bx, by, space, zoom)');
   });
 
   it('attaches mouse handlers to the page-view container', () => {
@@ -185,8 +187,9 @@ describe('AnnotationOverlay — draftRect rendered as dashed preview', () => {
   it('applies PDF→DOM y-flip to draftRect', () => {
     const draftStart = annotOverlaySource.indexOf('data-testid="annotation-draft-rect"');
     const surrounding = annotOverlaySource.slice(Math.max(0, draftStart - 200), draftStart + 200);
-    expect(surrounding).toContain('pageHeightPt -');
-    expect(surrounding).toContain('draftRect');
+    // Through the page space (S15): boxOf maps a user-space rect to the view.
+    expect(surrounding).toContain('boxOf(draftRect)');
+    expect(annotOverlaySource).toContain('pdfXywhToView(r, space, zoom)');
   });
 });
 

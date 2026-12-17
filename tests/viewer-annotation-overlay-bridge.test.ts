@@ -264,9 +264,9 @@ describe('AnnotationOverlay — coordinate transform', () => {
     expect(annotOverlaySource).toContain('data-testid="annotation-overlay"');
   });
 
-  it('applies PDF→DOM y-flip: domY = (pageHeightPt - h.y - h.height) * zoom', () => {
-    expect(annotOverlaySource).toContain('pageHeightPt - h.y - h.height');
-    expect(annotOverlaySource).toContain('* zoom');
+  it('maps PDF→DOM through the page space (S15; pinned in pageSpace.test.ts)', () => {
+    expect(annotOverlaySource).toContain('pdfXywhToView(r, space, zoom)');
+    expect(annotOverlaySource).toContain('boxOf(h)');
   });
 
   it('renders each highlight as a rect with annotation-highlight testid', () => {
