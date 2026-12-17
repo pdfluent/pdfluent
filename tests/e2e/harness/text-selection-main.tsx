@@ -8,20 +8,27 @@
 // Browser harness for tests/e2e/text-selection-scroll.spec.ts: the real
 // TextLayer and selection wiring in a page stack shaped like ViewerApp's
 // (render window of one page around the current one, scroll tracker, spans
-// fetched async for the current page and cached). Browser mode has no text
-// engine, so the spans are synthetic.
+// fetched async for every page in the window and kept in the same per-page
+// cache). Browser mode has no text engine, so the spans are synthetic.
 
 import { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { TextLayer } from '../../../src/viewer/components/TextLayer';
 import type { TextSpan } from '../../../src/core/document';
 import { useDocumentTextSelection } from '../../../src/viewer/hooks/useDocumentTextSelection';
-import { textSpansForPage } from '../../../src/viewer/text/documentTextSelection';
+import {
+  EMPTY_PAGE_SPANS,
+  pagesMissingSpans,
+  spansForPage,
+  storePageSpans,
+  type PageSpanCache,
+} from '../../../src/viewer/text/pageTextSpans';
 
 const PAGES = 8;
 const W = 595;
 const H = 842;
 const RADIUS = 1;
+const NO_SPANS: TextSpan[] = [];
 
 function spansFor(page: number): TextSpan[] {
   return Array.from({ length: 20 }, (_, l) => ({
@@ -33,23 +40,24 @@ function spansFor(page: number): TextSpan[] {
 
 function Harness() {
   const [pageIndex, setPageIndex] = useState(0);
-  const [textSpans, setTextSpans] = useState<TextSpan[]>([]);
+  const [pageSpans, setPageSpans] = useState<PageSpanCache>(EMPTY_PAGE_SPANS);
   const canvasRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const cacheRef = useRef(new Map<number, TextSpan[]>());
   const [stackEl, setStackEl] = useState<HTMLDivElement | null>(null);
   useDocumentTextSelection(stackEl, 'doc');
   (window as unknown as { __current: number }).__current = pageIndex;
 
-  // ViewerApp: fetch spans for the current page (async, like the engine), cache them.
+  // ViewerApp: fetch spans for every page in the render window (async, like
+  // the engine) into the per-page cache.
   useEffect(() => {
-    setTextSpans(cacheRef.current.get(pageIndex) ?? []);
-    const t = setTimeout(() => {
-      const spans = spansFor(pageIndex);
-      cacheRef.current.set(pageIndex, spans);
-      setTextSpans(spans);
-    }, 10);
-    return () => clearTimeout(t);
+    const missing = pagesMissingSpans(pageSpans, 'doc', pageIndex, RADIUS, PAGES, () => 0);
+    if (missing.length === 0) return;
+    const timers = missing.map(({ pageIndex: p }) => setTimeout(() => {
+      setPageSpans(cache => storePageSpans(cache, {
+        documentId: 'doc', pageIndex: p, revision: 0, spans: spansFor(p), currentPage: pageIndex, radius: RADIUS,
+      }));
+    }, 10));
+    return () => timers.forEach(clearTimeout);
   }, [pageIndex]);
 
   // ViewerApp: scroll tracker.
@@ -80,7 +88,6 @@ function Harness() {
     <div ref={canvasRef} className="canvas" style={{ position: 'fixed', inset: 0, overflow: 'auto', background: '#ddd' }}>
       <div ref={setStackEl} className="v3-page-stack">
         {Array.from({ length: PAGES }, (_, i) => {
-          const isCurrentPage = i === pageIndex;
           return (
             <div
               key={i}
@@ -91,7 +98,7 @@ function Harness() {
               {Math.abs(i - pageIndex) <= RADIUS && (
                 <TextLayer
                   pageIndex={i}
-                  textSpans={textSpansForPage(isCurrentPage, textSpans, cacheRef.current.get(i))}
+                  textSpans={spansForPage(pageSpans, 'doc', i, 0) ?? NO_SPANS}
                   pageWidthPt={W}
                   pageHeightPt={H}
                   zoom={1}

@@ -14,8 +14,6 @@
 // be put back when they return. Text layers carry `data-text-page` and their
 // spans `data-span-index` (TextLayer.tsx).
 
-import type { TextSpan } from '../../core/document';
-
 export interface TextPoint {
   page: number;
   span: number;
@@ -114,19 +112,3 @@ export function restoreTextSelection(root: ParentNode, sel: DocumentTextSelectio
   target.setBaseAndExtent(a[0], a[1], f[0], f[1]);
   return true;
 }
-
-/**
- * Spans a page's text layer shows. The current page shows its fresh spans;
- * other pages show the spans last extracted for them, so a selection that
- * starts or ends there keeps its text nodes while the current page moves.
- */
-export function textSpansForPage(
-  isCurrentPage: boolean,
-  currentSpans: TextSpan[],
-  cachedSpans: TextSpan[] | undefined,
-): TextSpan[] {
-  if (isCurrentPage) return currentSpans;
-  return cachedSpans ?? NO_SPANS;
-}
-
-const NO_SPANS: TextSpan[] = [];

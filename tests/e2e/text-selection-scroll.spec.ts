@@ -80,8 +80,8 @@ test('copy while the selected page is scrolled out of view returns the selected 
 
 test('cross-page selection survives scrolling', async ({ page }) => {
   await openHarness(page);
-  // Visit page 2 so its text is known, then come back to the page boundary.
-  await scrollToPage(page, 1);
+  // Page 2 was never the current page: it has text only because every page in
+  // the render window gets its own spans.
   await scrollToPage(page, 0, 300);
   await drag(page, span(0, 18), span(1, 1));
   const before = await selected(page);

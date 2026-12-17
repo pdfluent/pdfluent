@@ -58,3 +58,31 @@ export function spansForPage(
   if (!entry || entry.documentId !== documentId || entry.revision !== revision) return null;
   return entry.spans;
 }
+
+/** A page whose spans have to be extracted, and the revision to extract them at. */
+export interface MissingPageSpans {
+  pageIndex: number;
+  revision: number;
+}
+
+/**
+ * Pages in the render window that have no spans cached for their current
+ * revision, the current page first. Every mounted page needs its own spans:
+ * a page that was never the current one otherwise has an empty text layer,
+ * so a drag from the page above into it selects nothing there.
+ */
+export function pagesMissingSpans(
+  cache: PageSpanCache,
+  documentId: string,
+  currentPage: number,
+  radius: number,
+  pageCount: number,
+  revisionOf: (pageIndex: number) => number,
+): MissingPageSpans[] {
+  const order = [currentPage];
+  for (let d = 1; d <= radius; d++) order.push(currentPage + d, currentPage - d);
+  return order
+    .filter(i => i >= 0 && i < pageCount)
+    .map(i => ({ pageIndex: i, revision: revisionOf(i) }))
+    .filter(p => spansForPage(cache, documentId, p.pageIndex, p.revision) === null);
+}

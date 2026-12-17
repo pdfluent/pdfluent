@@ -140,11 +140,11 @@ describe('MockQueryEngine — extractPageTextSpans stub', () => {
 
 describe('ViewerApp — text span fetch effect', () => {
   it('calls extractPageTextSpans on engine.query', () => {
-    expect(viewerAppSource).toContain('engine.query.extractPageTextSpans(pdfDoc, pageIndex)');
+    expect(viewerAppSource).toContain('engine.query.extractPageTextSpans(pdfDoc, spanPage)');
   });
 
   it('stores result.value in the per-page span cache on success', () => {
-    const effectStart = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, pageIndex)');
+    const effectStart = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, spanPage)');
     const effectBlock = viewerAppSource.slice(effectStart - 200, effectStart + 700);
     expect(effectBlock).toContain('result.success');
     expect(effectBlock).toContain('storePageSpans(cache, {');
@@ -158,7 +158,7 @@ describe('ViewerApp — text span fetch effect', () => {
     const clearBlock = viewerAppSource.slice(clearAt - 200, clearAt + 80);
     expect(clearBlock).toContain('setPageSpans(EMPTY_PAGE_SPANS)');
     expect(clearBlock).toContain('}, [pdfDoc?.id]);');
-    const fetchAt = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, pageIndex)');
+    const fetchAt = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, spanPage)');
     const fetchEffect = viewerAppSource.slice(viewerAppSource.lastIndexOf('useEffect(', fetchAt), fetchAt);
     expect(fetchEffect).not.toContain('removeAllRanges');
   });
@@ -175,12 +175,19 @@ describe('ViewerApp — text span fetch effect', () => {
     expect(effectBlock).toContain('!cancelled');
   });
 
-  it('refetches on a document change and on a change to this page only', () => {
+  it('refetches on a document change and on a change to a page in the render window only', () => {
     // #402: the third dependency used to be the document-wide counter, so an
     // edit anywhere re-extracted the spans of the page being looked at. It is
-    // now that page's own revision.
-    expect(viewerAppSource).toContain('const currentPageRevision = pageRevision(revision, pageIndex);');
-    expect(viewerAppSource).toContain('[pageIndex, pdfDoc?.id, currentPageRevision]');
+    // now the revisions of the pages in the render window.
+    expect(viewerAppSource).toContain('.map(i => `${i}:${pageRevision(revision, i)}`)');
+    expect(viewerAppSource).toContain('[pageIndex, pdfDoc?.id, renderRadius, spanWindowRevisions]');
+  });
+
+  it('extracts spans for every page in the render window, not only the current page (issue 4296)', () => {
+    const fetchAt = viewerAppSource.indexOf('engine.query.extractPageTextSpans(pdfDoc, spanPage)');
+    const effectBlock = viewerAppSource.slice(viewerAppSource.lastIndexOf('useEffect(', fetchAt), fetchAt);
+    expect(effectBlock).toContain('pagesMissingSpans(pageSpans, pdfDoc.id, currentPage, radius, pageCount,');
+    expect(effectBlock).toContain('for (const { pageIndex: spanPage, revision: revisionAtRequest } of missing)');
   });
 
   it('guards on pdfDoc and engine before invoking', () => {

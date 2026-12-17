@@ -28,7 +28,7 @@ import { useDocument } from './hooks/useDocument';
 import { useThumbnails } from './hooks/useThumbnails';
 import type { DocumentRevision } from './state/documentRevision';
 import { EMPTY_REVISION, bumpAll, bumpPages, pageRevision } from './state/documentRevision';
-import { EMPTY_PAGE_SPANS, storePageSpans, spansForPage, type PageSpanCache } from './text/pageTextSpans';
+import { EMPTY_PAGE_SPANS, pagesMissingSpans, storePageSpans, spansForPage, type PageSpanCache } from './text/pageTextSpans';
 import { useRecentFiles } from './hooks/useRecentFiles';
 import { useOcr } from './hooks/useOcr';
 import { useModeManager } from './hooks/useModeManager';
@@ -1142,33 +1142,46 @@ export function ViewerApp() {
     window.getSelection()?.removeAllRanges();
   }, [pdfDoc?.id]);
 
+  /** `page:revision` of every page in the render window; the span fetch is keyed on it. */
+  const spanWindowRevisions = Array.from({ length: 2 * renderRadius + 1 }, (_, k) => pageIndex - renderRadius + k)
+    .filter(i => i >= 0 && i < pageCount)
+    .map(i => `${i}:${pageRevision(revision, i)}`)
+    .join(',');
+
+  // Every page in the render window gets its own spans, not only the current
+  // one: a page that was never current had an empty text layer, so a drag
+  // from the page above into it selected nothing there (issue 4296).
   useEffect(() => {
     if (!pdfDoc || !engine) return;
-    const revisionAtRequest = currentPageRevision;
-    if (spansForPage(pageSpans, pdfDoc.id, pageIndex, revisionAtRequest)) return;
+    const currentPage = pageIndex;
+    const radius = renderRadius;
+    const missing = pagesMissingSpans(pageSpans, pdfDoc.id, currentPage, radius, pageCount, i => pageRevision(revision, i));
+    if (missing.length === 0) return;
     let cancelled = false;
-    void engine.query.extractPageTextSpans(pdfDoc, pageIndex).then(result => {
-      if (!cancelled && result.success) {
-        result.value.forEach(s => {
-          const raw = s.text;
-          s.text = repairPdfTextArtifacts(s.text);
-          if (s.text !== raw) s.rawText = raw;
-        });
-        setPageSpans(cache => storePageSpans(cache, {
-          documentId: pdfDoc.id,
-          pageIndex,
-          revision: revisionAtRequest,
-          spans: result.value,
-          currentPage: pageIndex,
-          radius: renderRadius,
-        }));
-      }
-    });
+    for (const { pageIndex: spanPage, revision: revisionAtRequest } of missing) {
+      void engine.query.extractPageTextSpans(pdfDoc, spanPage).then(result => {
+        if (!cancelled && result.success) {
+          result.value.forEach(s => {
+            const raw = s.text;
+            s.text = repairPdfTextArtifacts(s.text);
+            if (s.text !== raw) s.rawText = raw;
+          });
+          setPageSpans(cache => storePageSpans(cache, {
+            documentId: pdfDoc.id,
+            pageIndex: spanPage,
+            revision: revisionAtRequest,
+            spans: result.value,
+            currentPage,
+            radius,
+          }));
+        }
+      });
+    }
     return () => { cancelled = true; };
-    // Keyed on this page's own revision: an edit on another page cannot change
-    // the spans here, and re-extracting them cost a backend interpret of the
-    // page for nothing.
-  }, [pageIndex, pdfDoc?.id, currentPageRevision]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Keyed on the revisions of the pages in the window: an edit on a page
+    // outside it cannot change these spans, and re-extracting them cost a
+    // backend interpret per page for nothing.
+  }, [pageIndex, pdfDoc?.id, renderRadius, spanWindowRevisions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load page labels when a new document is opened.
   useEffect(() => {
