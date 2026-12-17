@@ -232,9 +232,28 @@ import {
   clampSidebarWidth,
   readSidebarWidth,
 } from "./app/layout";
+import {
+  parseBooleanInput,
+  parseLayerOrderInput,
+  parseNumberInput,
+  parseRectInput,
+  parseRedactionRegions,
+} from "./app/inputParsing";
+import {
+  isPrimaryModifierPressed,
+  matchesPrimaryShortcut,
+  matchesRedoShortcut,
+  matchesUndoShortcut,
+} from "./app/shortcuts";
 
 // Re-exported: tests and callers import these from the shell module.
 export { calculateFitToWidthScale };
+export {
+  isPrimaryModifierPressed,
+  matchesPrimaryShortcut,
+  matchesRedoShortcut,
+  matchesUndoShortcut,
+} from "./app/shortcuts";
 
 const DEFAULT_VIEW_MODE: ViewMode = "continuous";
 const SIDEBAR_VISIBLE_STORAGE_KEY = "pdfluent:sidebar-visible";
@@ -244,7 +263,7 @@ const RECENT_FILES_STORAGE_KEY = "pdfluent:recent-files";
 const RECENT_FILES_LIMIT = 10;
 const MUTATION_HISTORY_LIMIT = 40;
 
-type PlatformTheme = "mac" | "windows" | "other";
+export type PlatformTheme = "mac" | "windows" | "other";
 
 interface SearchMatch {
   pageIndex: number;
@@ -339,163 +358,6 @@ function detectPlatformTheme(): PlatformTheme {
   }
 
   return "other";
-}
-
-interface ShortcutKeyEvent {
-  key: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-}
-
-export function isPrimaryModifierPressed(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-): boolean {
-  return platformTheme === "mac" ? event.metaKey : event.ctrlKey;
-}
-
-export function matchesPrimaryShortcut(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-  key: string,
-  options: { shift?: boolean; alt?: boolean } = {},
-): boolean {
-  const normalizedKey = event.key.toLowerCase();
-  const normalizedTarget = key.toLowerCase();
-  if (!isPrimaryModifierPressed(platformTheme, event)) {
-    return false;
-  }
-  const requireShift = options.shift ?? false;
-  const requireAlt = options.alt ?? false;
-  if (event.shiftKey !== requireShift) {
-    return false;
-  }
-  if (event.altKey !== requireAlt) {
-    return false;
-  }
-  return normalizedKey === normalizedTarget;
-}
-
-export function matchesUndoShortcut(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-): boolean {
-  return matchesPrimaryShortcut(platformTheme, event, "z");
-}
-
-export function matchesRedoShortcut(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-): boolean {
-  if (platformTheme === "mac") {
-    return matchesPrimaryShortcut(platformTheme, event, "z", { shift: true });
-  }
-  return (
-    matchesPrimaryShortcut(platformTheme, event, "y") ||
-    matchesPrimaryShortcut(platformTheme, event, "z", { shift: true })
-  );
-}
-
-function parseNumberInput(value: string | null, fallback: number): number {
-  if (value === null) return fallback;
-  const parsed = Number.parseFloat(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return parsed;
-}
-
-function parseBooleanInput(value: string | null, fallback: boolean): boolean {
-  if (value === null) return fallback;
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "1" || normalized === "true" || normalized === "yes") {
-    return true;
-  }
-  if (normalized === "0" || normalized === "false" || normalized === "no") {
-    return false;
-  }
-  return fallback;
-}
-
-function parseLayerOrderInput(
-  value: string | null,
-  fallback: "front" | "back" = "front",
-): "front" | "back" {
-  if (value === null) return fallback;
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "front") return "front";
-  if (normalized === "back") return "back";
-  return fallback;
-}
-
-function parseRedactionRegions(input: string): RedactionRegion[] {
-  return input
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0)
-    .map((part) => {
-      const [xRaw, yRaw, widthRaw, heightRaw, labelRaw] = part.split(",");
-      const x = Number.parseFloat(xRaw ?? "");
-      const y = Number.parseFloat(yRaw ?? "");
-      const width = Number.parseFloat(widthRaw ?? "");
-      const height = Number.parseFloat(heightRaw ?? "");
-
-      if (
-        !Number.isFinite(x) ||
-        !Number.isFinite(y) ||
-        !Number.isFinite(width) ||
-        !Number.isFinite(height) ||
-        width <= 0 ||
-        height <= 0
-      ) {
-        throw new Error(
-          "Invalid redaction format. Use x,y,width,height or x,y,width,height,label",
-        );
-      }
-
-      return {
-        x,
-        y,
-        width,
-        height,
-        label: labelRaw?.trim() || undefined,
-      };
-    });
-}
-
-function parseRectInput(input: string, fallbackLabel = "rectangle"): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  const [xRaw, yRaw, widthRaw, heightRaw] = input
-    .split(",")
-    .map((part) => part.trim());
-  const x = Number.parseFloat(xRaw ?? "");
-  const y = Number.parseFloat(yRaw ?? "");
-  const width = Number.parseFloat(widthRaw ?? "");
-  const height = Number.parseFloat(heightRaw ?? "");
-
-  if (
-    !Number.isFinite(x) ||
-    !Number.isFinite(y) ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height) ||
-    width <= 0 ||
-    height <= 0
-  ) {
-    throw new Error(
-      `Invalid ${fallbackLabel} format. Use x,y,width,height with positive size.`,
-    );
-  }
-
-  return {
-    x,
-    y,
-    width,
-    height,
-  };
 }
 
 function parseSplitRangesInput(input: string, totalPages: number): PageRange[] {
