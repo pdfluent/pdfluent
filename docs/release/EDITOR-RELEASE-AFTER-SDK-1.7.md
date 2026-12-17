@@ -53,7 +53,7 @@ Classes:
 | #1705 split `src-tauri/src/pdf_engine.rs` (about 9,550 lines) | later | open | none | A refactor right before a release only adds risk. It touches the same file as S1-adjacent and S8 work, so run it after the release. Slice S3. |
 | #1706 eslint-disable ratchet (73 today: 69 exhaustive-deps, 2 no-explicit-any, 1 rules-of-hooks, 1 no-constant-condition) | later | open | none | No ratchet exists yet, and adding one changes no behaviour. Slice S4. |
 | #1711 / #1712 SDK pin and goldens | blocker | prepared: pinned to rolling with a TODO | `370bad0` | The pin has to become `v1.7.0`, and the goldens have to be rerun on the full private corpus. Slice S5 (OWNER/private runner). |
-| #1044 Linux packaging | later | open | none | The beta.6 platform scope says Linux is not release-gating. `latest.json` has no Linux entry. Slice S6. |
+| #1044 Linux packaging | later | slice done | none | The beta.6 platform scope says Linux is not release-gating. `latest.json` has no Linux entry. Slice S6, done on `claude/cloud-editor-s6`. |
 | #1023 quality suite | should-fix | open | none | Open/render and Office export are not measured (`docs/QUALITY_ROUNDS.md`, #451). Slice S7. |
 | Signing error names no cause | should-fix | open | none | SDK 1.7 now names an unsupported PKCS#12 MAC. The editor still says "Failed to load PKCS#12 certificate". Slice S8. |
 | `engineVersion = '1.0.0'; // TODO: Get from SDK` (`src/core/capabilities/profiles.ts:210`) | should-fix | open | none | The About and capability data will claim the wrong SDK version after 1.7. Slice S11. |
@@ -165,6 +165,32 @@ object selection overlay and the click-to-user-space mapping in
 `PageCanvas.tsx` still use the upright formula, and the text in a field on a
 rotated page is not turned with the page.
 
+### Slice S6 on `claude/cloud-editor-s6` (2026-12-17)
+
+Cut from `claude/cloud-editor-s14` at `2948939`. Run on a Linux cloud
+container (Ubuntu 24.04.5, Node 22, Rust 1.99.1, Tauri CLI 2.10.0).
+
+- `23992d6` `bundle.linux.deb.desktopTemplate` points at
+  `packaging/linux/pdfluent.desktop`. Tauri's default entry had
+  `Exec=pdfluent-desktop` without `%F`, so "Open with" from a file manager
+  started the app without the file. The explicit deb `depends` is gone: Tauri
+  adds the same two packages itself and the control file listed each twice.
+  New `packaging/linux/{install-build-deps.sh,smoke-appimage.sh,README.md}`
+  and a Linux section in `docs/CI_DESKTOP_PLATFORMS.md`.
+
+| Check | Result on `claude/cloud-editor-s6` |
+|---|---|
+| `npm run tauri build -- --bundles deb,appimage` | Both written: `PDFluent_1.1.2_amd64.deb` (34.7 MB) and `PDFluent_1.1.2_amd64.AppImage` (109.4 MB). The command then exits 1 with `A public key has been found, but no private key`, because `createUpdaterArtifacts` is on and no updater key is in a cloud job. With a throwaway key in `TAURI_SIGNING_PRIVATE_KEY` it exits 0 and writes a `.sig` for each (and warns that the key does not match the pubkey, as it should). |
+| deb contents | `Depends: libwebkit2gtk-4.1-0, libgtk-3-0`; the desktop entry passes `desktop-file-validate` with no hint; `MimeType=application/pdf;`, `Exec=pdfluent-desktop %F` (the AppImage carries the same entry). |
+| AppImage opens a PDF | `packaging/linux/smoke-appimage.sh` under `xvfb-run` (software GL, WebKit sandbox off, AppImage extracted because the container has no FUSE): PASS for `tests/fixtures/sample-text.pdf` and `src-tauri/tests/fixtures/sample_acroform.pdf`. The app log shows `open_pdf: document parsed OK` and `perf first_paint +747ms pageIndex=0`, with the process still running. No pixels were compared and no person looked at the window. |
+| deb installs and opens a PDF | `apt-get install ./PDFluent_1.1.2_amd64.deb`, then the same script against `/usr/bin/pdfluent-desktop`: PASS. Removed afterwards. |
+| `npm run typecheck`, `npm run lint` | pass |
+| `npx vitest run` | 8,870 pass, 92 fail (8,964 total), the same failing set test for test as `claude/cloud-editor-s14` on the same machine the same hour: no new failure. (The S14 run above recorded 91; the extra one fails on the base here too.) |
+
+Not done and known: a Linux build has no OCR (the OCR manifest names no Linux
+platform); Tauri 2.10 names the Debian package `pd-fluent` with no setting to
+change it; neither bundle has a distribution signature; x86_64 only.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -178,7 +204,7 @@ or more.
 | **S3** #1705 split `pdf_engine.rs` (after the release, because it conflicts with S8) | `src-tauri/src/pdf_engine.rs` into `src-tauri/src/pdf_engine/*.rs` | `cargo test` count unchanged, clippy clean, no public `OpenDocument` signature change | L |
 | **S4** #1706 eslint-disable ratchet | new `scripts/quality/eslint-disable-ratchet.mjs`, new `scripts/quality/eslint-disable.baseline.json`, new `tests/eslint-disable-ratchet.test.ts`, `package.json` (`lint` script) | The test fails when an `eslint-disable` is added to `src/` without lowering the baseline, and passes at 73 | S |
 | **S5** #1711/#1712 pin `v1.7.0` and rerun goldens (OWNER/private runner) | `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `.github/workflows/axes-nightly.yml`, `.github/workflows/ui-walk.yml`, private `src-tauri/tests/golden/{baseline.tsv,pdfa-baseline.tsv,MANIFEST.json}` | `grep -c 78a52493 src-tauri/Cargo.toml` returns 0. Full `cargo test` on the private corpus is green. `tests/sdk-pin-guard.test.ts` is green in the private tree. | M |
-| **S6** #1044 Linux packaging | `src-tauri/tauri.conf.json` (`bundle.linux` only), new `packaging/linux/**`, `docs/CI_DESKTOP_PLATFORMS.md` | `npm run tauri build -- --bundles deb,appimage` on Ubuntu 24.04 produces both, and the AppImage opens a PDF | M |
+| **S6** #1044 Linux packaging (**done** on `claude/cloud-editor-s6`, `23992d6`; OWNER: updater key for the Linux `.sig`, and whether Linux goes into `latest.json`) | `src-tauri/tauri.conf.json` (`bundle.linux` only), new `packaging/linux/**`, `docs/CI_DESKTOP_PLATFORMS.md` | `npm run tauri build -- --bundles deb,appimage` on Ubuntu 24.04 produces both, and the AppImage opens a PDF | M |
 | **S7** #1023 quality suite: measure open/render and Office export | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
 | **S8** name the PKCS#12 failure in the Sign panel | `src-tauri/src/pdf_engine.rs` (the `sign` path only), `src/i18n/**` sign strings, the Sign panel component | A new Rust test: a p12 with an unsupported MAC returns the engine's reason, not "Failed to load PKCS#12 certificate". A wrong password still says wrong password. | S |
 | **S9** Select All and Copy from the native Edit menu (#4295 follow-up) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
@@ -241,5 +267,7 @@ decision that a cloud job does not have.
 12. **OWNER**: updater. Sign the update bundles with the updater key, publish
     `latest.json` (1.1.2 shipped without it), and verify that 1.1.2 offers the
     update.
+    Linux (S6) is not in it unless the owner decides so; a Linux build needs
+    `TAURI_SIGNING_PRIVATE_KEY` set to exit 0 (see `packaging/linux/README.md`).
 13. **OWNER**: `npm run publish:release`, then publish the editor source to
     `pdfluent/pdfluent`, as was done for 1.1.1 and 1.1.2.
