@@ -5,10 +5,11 @@
 // of its components (including the embedded PDF engine), requires a licence.
 // See https://pdfluent.com/license for terms.
 
-import { useRef, useState, useLayoutEffect, memo } from 'react';
+import { useRef, useState, useLayoutEffect, useEffect, memo } from 'react';
 import type { TextSpan } from '../../core/document';
 import { getEditorFontFamily, toEditorTextSpan } from '../text/editorTextSpan';
 import { runPlacement, turnedStyle, type PdfXywh } from '../geometry/pageSpace';
+import { isWholeDocumentSelected, useWholeDocumentSelected } from '../text/wholeDocumentSelection';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -110,6 +111,8 @@ interface TextSpanItemProps {
   fontFamily: string;
   idx: number;
   isTtsActive: boolean;
+  /** Drawn as selected: the whole document is selected (Cmd/Ctrl+A, S10). */
+  isSelected: boolean;
 }
 
 const TextSpanItem = memo(function TextSpanItem({
@@ -120,6 +123,7 @@ const TextSpanItem = memo(function TextSpanItem({
   fontFamily,
   idx,
   isTtsActive,
+  isSelected,
 }: TextSpanItemProps) {
   const elementRef = useRef<HTMLSpanElement>(null);
   const [scaleX, setScaleX] = useState(1);
@@ -164,7 +168,7 @@ const TextSpanItem = memo(function TextSpanItem({
         cursor: 'text',
         pointerEvents: 'auto',
         visibility: isHidden ? 'hidden' : 'visible',
-        backgroundColor: isTtsActive ? 'rgba(255, 215, 0, 0.45)' : undefined,
+        backgroundColor: isTtsActive ? 'rgba(255, 215, 0, 0.45)' : isSelected ? 'var(--selection-fill)' : undefined,
         borderRadius: isTtsActive ? '2px' : undefined,
         display: 'inline-block',
       }}
@@ -191,18 +195,44 @@ export const TextLayer = memo(function TextLayer({
   pageIndex,
 }: TextLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Cmd/Ctrl+A selects the whole document: every text layer draws its spans
+  // as selected while that holds, also one that mounts after it (S10).
+  const allSelected = useWholeDocumentSelected();
+
+  /** The floating toolbar's data for the live selection, measured on this page. */
+  function popupFor(sel: Selection): SelectionPopupInfo | null {
+    if (sel.isCollapsed || sel.rangeCount === 0) return null;
+    const range = sel.getRangeAt(0);
+    const domRects = Array.from(range.getClientRects());
+    const container = containerRef.current;
+    if (domRects.length === 0 || !container) return null;
+    const containerBounds = container.getBoundingClientRect();
+    const pdfRects = clientRectsToPdf(domRects, containerBounds, pageHeightPt, zoom);
+    if (pdfRects.length === 0) return null;
+    // Compute anchor position relative to the container (DOM px)
+    const firstRect = domRects[0]!;
+    const lastRect = domRects[domRects.length - 1]!;
+    const anchorTop = Math.min(firstRect.top, lastRect.top) - containerBounds.top;
+    const anchorBottom = Math.max(firstRect.bottom, lastRect.bottom) - containerBounds.top;
+    const anchorLeft = Math.min(...domRects.map(r => r.left)) - containerBounds.left;
+    const anchorRight = Math.max(...domRects.map(r => r.right)) - containerBounds.left;
+    return {
+      text: sel.toString(),
+      pdfRects,
+      anchorTop,
+      anchorBottom,
+      anchorLeft,
+      anchorWidth: anchorRight - anchorLeft,
+    };
+  }
 
   function handleMouseUp() {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
-    const range = sel.getRangeAt(0);
-    const domRects = Array.from(range.getClientRects());
-    if (domRects.length === 0) return;
-    const container = containerRef.current;
-    if (!container) return;
-    const containerBounds = container.getBoundingClientRect();
-    const pdfRects = clientRectsToPdf(domRects, containerBounds, pageHeightPt, zoom);
-    if (pdfRects.length === 0) return;
+    const info = popupFor(sel);
+    if (!info) return;
+
+    const pdfRects = info.pdfRects;
 
     // Active annotation tool: create markup immediately and clear selection
     if (onTextSelection) {
@@ -212,31 +242,53 @@ export const TextLayer = memo(function TextLayer({
     }
 
     // No active tool: show floating selection toolbar (don't clear selection)
-    if (onSelectionPopup) {
-      const selectedText = sel.toString();
-      // Compute anchor position relative to the container (DOM px)
-      const firstRect = domRects[0]!;
-      const lastRect = domRects[domRects.length - 1]!;
-      const anchorTop = Math.min(firstRect.top, lastRect.top) - containerBounds.top;
-      const anchorBottom = Math.max(firstRect.bottom, lastRect.bottom) - containerBounds.top;
-      const anchorLeft = Math.min(...domRects.map(r => r.left)) - containerBounds.left;
-      const anchorRight = Math.max(...domRects.map(r => r.right)) - containerBounds.left;
-      onSelectionPopup({
-        text: selectedText,
-        pdfRects,
-        anchorTop,
-        anchorBottom,
-        anchorLeft,
-        anchorWidth: anchorRight - anchorLeft,
-      });
-    }
+    onSelectionPopup?.(info);
   }
+
+  // A selection that ends on this page without a mouse-up here still gets
+  // its toolbar (S10): one put back after the page's text layer remounted
+  // (useDocumentTextSelection, issue 4296), so a selection on a page that is no
+  // longer current keeps its toolbar, and one made with the keyboard. Not
+  // for Select All, which means the whole document, not these spans.
+  const popupForRef = useRef(popupFor);
+  const onSelectionPopupRef = useRef(onSelectionPopup);
+  useEffect(() => {
+    popupForRef.current = popupFor;
+    onSelectionPopupRef.current = onSelectionPopup;
+  });
+  const hasSpans = textSpans.length > 0;
+  const offersPopup = onSelectionPopup !== undefined;
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !hasSpans || !offersPopup) return;
+    const doc = container.ownerDocument;
+    let pointerDown = false;
+    const show = () => {
+      if (pointerDown || isWholeDocumentSelected()) return;
+      const sel = doc.getSelection();
+      if (!sel || sel.isCollapsed || !sel.focusNode || !container.contains(sel.focusNode)) return;
+      const info = popupForRef.current(sel);
+      if (info) onSelectionPopupRef.current?.(info);
+    };
+    const onDown = () => { pointerDown = true; };
+    const onUp = () => { pointerDown = false; };
+    doc.addEventListener('mousedown', onDown, true);
+    doc.addEventListener('mouseup', onUp, true);
+    doc.addEventListener('selectionchange', show);
+    show();
+    return () => {
+      doc.removeEventListener('mousedown', onDown, true);
+      doc.removeEventListener('mouseup', onUp, true);
+      doc.removeEventListener('selectionchange', show);
+    };
+  }, [hasSpans, offersPopup]);
 
   return (
     <div
       ref={containerRef}
       data-testid="text-layer"
       data-text-page={pageIndex}
+      data-all-selected={allSelected ? 'true' : undefined}
       className="pdf-text-layer"
       style={{
         position: 'absolute',
@@ -266,6 +318,7 @@ export const TextLayer = memo(function TextLayer({
             fontFamily={fontFamily}
             idx={idx}
             isTtsActive={ttsHighlightSpanIndex === idx}
+            isSelected={allSelected}
           />
         );
       })}

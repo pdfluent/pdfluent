@@ -9,13 +9,16 @@
 // TextLayer and selection wiring in a page stack shaped like ViewerApp's
 // (render window of one page around the current one, scroll tracker, spans
 // fetched async for every page in the window and kept in the same per-page
-// cache). Browser mode has no text engine, so the spans are synthetic.
+// cache). Browser mode has no text engine, so the spans are synthetic. Each
+// page keeps a selection toolbar marker the way PageCanvas keeps its toolbar,
+// and Cmd/Ctrl+A goes through the same Select All module as the app (S10).
 
 import { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { TextLayer } from '../../../src/viewer/components/TextLayer';
 import type { TextSpan } from '../../../src/core/document';
 import { useDocumentTextSelection } from '../../../src/viewer/hooks/useDocumentTextSelection';
+import { endWholeDocumentSelection, selectWholeDocument } from '../../../src/viewer/text/wholeDocumentSelection';
 import {
   EMPTY_PAGE_SPANS,
   pagesMissingSpans,
@@ -37,6 +40,47 @@ function spansFor(page: number): TextSpan[] {
     fontSize: 12,
   }));
 }
+
+/**
+ * One mounted page, holding its selection toolbar state the way PageCanvas
+ * does: it is gone when the page leaves the render window. The toolbar is a
+ * marker carrying the text it would copy.
+ */
+function HarnessPage({ index, spans }: { index: number; spans: TextSpan[] }) {
+  const [popup, setPopup] = useState<{ text: string } | null>(null);
+  return (
+    <>
+      <TextLayer
+        pageIndex={index}
+        textSpans={spans}
+        pageWidthPt={W}
+        pageHeightPt={H}
+        zoom={1}
+        onSelectionPopup={info => setPopup({ text: info.text })}
+      />
+      {popup && (
+        <div
+          data-testid="text-selection-toolbar"
+          data-copy-text={popup.text}
+          style={{ position: 'absolute', top: 0, right: 0, width: 40, height: 20, background: '#333' }}
+          onMouseDown={e => e.stopPropagation()}
+        />
+      )}
+    </>
+  );
+}
+
+// The Select All wiring of useKeyboardShortcuts: Cmd/Ctrl+A selects the whole
+// document, a click or another key ends it.
+window.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'a') {
+    e.preventDefault();
+    selectWholeDocument();
+  } else if (!['Meta', 'Control', 'Shift', 'Alt'].includes(e.key)) {
+    endWholeDocumentSelection();
+  }
+});
+window.addEventListener('mousedown', () => endWholeDocumentSelection());
 
 function Harness() {
   const [pageIndex, setPageIndex] = useState(0);
@@ -96,13 +140,7 @@ function Harness() {
               style={{ position: 'relative', width: W, height: H, margin: '0 auto 16px', background: '#fff' }}
             >
               {Math.abs(i - pageIndex) <= RADIUS && (
-                <TextLayer
-                  pageIndex={i}
-                  textSpans={spansForPage(pageSpans, 'doc', i, 0) ?? NO_SPANS}
-                  pageWidthPt={W}
-                  pageHeightPt={H}
-                  zoom={1}
-                />
+                <HarnessPage index={i} spans={spansForPage(pageSpans, 'doc', i, 0) ?? NO_SPANS} />
               )}
             </div>
           );

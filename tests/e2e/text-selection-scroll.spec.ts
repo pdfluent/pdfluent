@@ -104,3 +104,52 @@ test('a click clears the selection, also after scrolling', async ({ page }) => {
   await scrollToPage(page, 0);
   expect(await selected(page)).toBe('');
 });
+
+// S10 (#4295/#4296 polish). Select All marks the whole document, but only the
+// pages in the render window have text: the highlight was the DOM selection's,
+// so a page that mounted afterwards was not highlighted, and once an end of
+// the range unmounted the browser dropped the highlight everywhere.
+const allSelected = (page: Page, p: number) =>
+  page.locator(`[data-page-index="${p}"] [data-testid="text-layer"]`).getAttribute('data-all-selected');
+
+test('after Select All every mounted page shows the selection, also one that mounts later', async ({ page }) => {
+  await openHarness(page);
+  await page.locator(span(1, 0)).waitFor({ state: 'visible' });
+  await page.keyboard.press('ControlOrMeta+a');
+  expect(await allSelected(page, 0)).toBe('true');
+  expect(await allSelected(page, 1)).toBe('true');
+  const fill = await page.locator(span(1, 3)).evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(fill).not.toBe('rgba(0, 0, 0, 0)');
+
+  // Page 5 was not mounted at the time of the Select All.
+  await scrollToPage(page, 5);
+  await page.locator(span(5, 0)).waitFor({ state: 'visible' });
+  expect(await allSelected(page, 5)).toBe('true');
+  expect(await allSelected(page, 6)).toBe('true');
+  await scrollToPage(page, 0);
+  expect(await allSelected(page, 0)).toBe('true');
+
+  // A click ends it on every page.
+  await page.locator(span(0, 6)).click();
+  expect(await allSelected(page, 0)).toBeNull();
+  expect(await allSelected(page, 1)).toBeNull();
+});
+
+test('a selection on a page that is no longer current keeps its copy toolbar', async ({ page }) => {
+  await openHarness(page);
+  await drag(page, span(0, 2), span(0, 4));
+  const before = await selected(page);
+  const toolbar = page.locator('[data-page-index="0"] [data-testid="text-selection-toolbar"]');
+  await expect(toolbar).toHaveAttribute('data-copy-text', before);
+
+  // Page 0 stops being current, then leaves the render window and unmounts
+  // with its toolbar; back on screen, the selection is put back, and so is
+  // the toolbar.
+  await scrollToPage(page, 1);
+  await expect(toolbar).toHaveAttribute('data-copy-text', before);
+  await scrollToPage(page, 4);
+  await expect(toolbar).toHaveCount(0);
+  await scrollToPage(page, 1);
+  expect(await selected(page)).toBe(before);
+  await expect(toolbar).toHaveAttribute('data-copy-text', before);
+});
