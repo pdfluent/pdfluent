@@ -43,7 +43,10 @@ fn main() {
         Some("export") if args.len() == 5 => {
             runs(&args[4]).and_then(|n| measure_export(&args[1], &args[2], &args[3], n))
         }
-        _ => Err("usage: axes-measure open <pdf> <runs> | export <pdf> <docx|xlsx|pptx> <out> <runs>".into()),
+        _ => Err(
+            "usage: axes-measure open <pdf> <runs> | export <pdf> <docx|xlsx|pptx> <out> <runs>"
+                .into(),
+        ),
     };
     match result {
         Ok(line) => println!("{line}"),
@@ -103,7 +106,8 @@ fn is_blank(png_base64: &str) -> Result<bool, String> {
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(png_base64)
         .map_err(|e| format!("rendered page is not base64: {e}"))?;
-    let image = image::load_from_memory(&bytes).map_err(|e| format!("rendered page is not an image: {e}"))?;
+    let image = image::load_from_memory(&bytes)
+        .map_err(|e| format!("rendered page is not an image: {e}"))?;
     Ok(!image.to_luma8().pixels().any(|p| p.0[0] < 250))
 }
 
@@ -117,7 +121,14 @@ fn measure_open(path: &str, runs: usize) -> Result<Value, String> {
         let start = Instant::now();
         let doc = match OpenDocument::open_bytes(bytes.clone()) {
             Ok(doc) => doc,
-            Err(e) => return Ok(open_failed(path, bytes.len(), &speed_ms, &format!("open: {e}"))),
+            Err(e) => {
+                return Ok(open_failed(
+                    path,
+                    bytes.len(),
+                    &speed_ms,
+                    &format!("open: {e}"),
+                ))
+            }
         };
         pages = doc.page_count();
         let mut rendered = Vec::with_capacity(pages);
@@ -125,7 +136,12 @@ fn measure_open(path: &str, runs: usize) -> Result<Value, String> {
             match doc.render_page(page as u32, 1.0) {
                 Ok(r) => rendered.push(r.data_base64),
                 Err(e) => {
-                    return Ok(open_failed(path, bytes.len(), &speed_ms, &format!("render page {page}: {e}")))
+                    return Ok(open_failed(
+                        path,
+                        bytes.len(),
+                        &speed_ms,
+                        &format!("render page {page}: {e}"),
+                    ))
                 }
             }
         }

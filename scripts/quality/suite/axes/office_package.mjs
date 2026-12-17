@@ -17,8 +17,13 @@
 // type or relationship that points at a part that is not there, a package
 // without the part its format requires. `soffice` opening the file is the
 // stronger test and stays a release-host step (docs/QUALITY_ROUNDS.md).
+//
+//   node office_package.mjs <file> <docx|xlsx|pptx>   prints the check as JSON;
+//                                                     exit 1 when it is not valid
 
+import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
+import { isMainModule } from "../../../lib/main-module.mjs";
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -309,3 +314,15 @@ export function checkPackage(buf, format) {
 export function countWords(text) {
   return String(text).split(/\s+/).filter(Boolean).length;
 }
+
+// Run directly, not imported (scripts/lib/main-module.mjs). For a person looking
+// at one exported file; S6 imports checkPackage through assemble.mjs.
+function cli() {
+  const [file, format] = process.argv.slice(2);
+  if (!file || !format) { console.error("usage: office_package.mjs <file> <docx|xlsx|pptx>"); return 2; }
+  const result = checkPackage(readFileSync(file), format);
+  console.log(JSON.stringify(result, null, 2));
+  return result.valid ? 0 : 1;
+}
+
+if (isMainModule(import.meta.url)) process.exitCode = cli();
