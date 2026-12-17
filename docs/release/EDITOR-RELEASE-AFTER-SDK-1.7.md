@@ -36,11 +36,11 @@ Classes:
 
 | Item | Class | Status | Commit | Reason |
 |---|---|---|---|---|
-| #4295 Select All selects only the current page | blocker | fixed (keyboard path) | `8a5fe65` | The basic edit command was visibly wrong. Cmd/Ctrl+A followed by Cmd/Ctrl+C now copies every page through the engine. The native menu path is still open (slice S9). |
-| #4296 text selection disappears when scrolling | blocker | fixed | `7686aa1`, `7ea4d25`, `86a6d10` | The basic edit interaction was visibly broken. Spans are now cached per page, per document and per page revision, and a page change no longer clears the selection. The selection is also kept in document coordinates and put back when its text layer remounts, and every page in the render window gets its spans. |
+| #4295 Select All selects only the current page | blocker | fixed (keyboard path) | `8a5fe65`, `ec81121` | The basic edit command was visibly wrong. Cmd/Ctrl+A followed by Cmd/Ctrl+C now copies every page through the engine, and every mounted page shows the selection, also one that mounts after the Select All (slice S10, branch `claude/cloud-editor-s15`). The native menu path is still open (slice S9). |
+| #4296 text selection disappears when scrolling | blocker | fixed | `7686aa1`, `7ea4d25`, `86a6d10`, `ec81121` | The basic edit interaction was visibly broken. Spans are now cached per page, per document and per page revision, and a page change no longer clears the selection. The selection is also kept in document coordinates and put back when its text layer remounts, and every page in the render window gets its spans. On `claude/cloud-editor-s15` the selection's toolbar comes back with it (slice S10). |
 | #1290 `list_page_images` toast after undoing Add PDF | should-fix | fixed | `0c3c1c6` | An error toast after a plain undo. |
 | #1143 export-selection save dialog | should-fix | fixed | `15c72e8` | The save dialog for exporting selected pages now opens in Rust. |
-| #1046 form fields on pages where they cannot be filled | should-fix | fixed for forms and links (branch `claude/cloud-editor-s14`) | `76d4b6c`, `65ac516`, `6da672d`, `08f8563` | The form bar no longer offers fields in modes where they take no input. On `claude/cloud-editor-s14`, form fields and links sit on their widgets on rotated and cropped pages (slice S14). The text layer, annotation and selection overlays still assume an upright page: slice S15. |
+| #1046 form fields on pages where they cannot be filled | should-fix | fixed (branches `claude/cloud-editor-s14` and `claude/cloud-editor-s15`) | `76d4b6c`, `65ac516`, `6da672d`, `08f8563`, `639db31` | The form bar no longer offers fields in modes where they take no input. Form fields and links sit on their widgets on rotated and cropped pages (slice S14), and so do the text layer, annotations, search hits, drawn markup and the text in a field (slice S15). What is left is listed under S15 in section 2. |
 | SDK 1.7: XFA script ids are now qualified SOM paths | blocker | adapted | `370bad0` | Users would have seen `order[0].lines[0].total[0]` in the notice. It now shows `total`. |
 | SDK 1.7: `time` crate below 0.3.48 fails to compile | blocker | adapted | `370bad0` | `pdfluent-lopdf` uses format-description v3. Cargo.lock now has `time` 0.3.55. |
 | SDK 1.7: XFA fill does not persist on `xfa-bda32eb1_pdf_0008.pdf` | **blocker** | **open (engine)** | none | Data loss. `commit_xfa_field_value` reports `persisted_to_datasets = true`, but the value is empty in the model straight after the commit and after save and reopen. This happens on plain fields too (`incident.Page1.ncaReportNo`). It passes at the old pin `bd658c93d` and fails at `78a52493f`. The other two forms in `tests/xfa_fill_release.rs` pass. Suspects on the train are the datasets writeback commits `b7c46a851`, `a84542d14`, `6948e87da`, `065e8aa50` and `f9618e8ad`. Slice S1. |
@@ -165,6 +165,65 @@ object selection overlay and the click-to-user-space mapping in
 `PageCanvas.tsx` still use the upright formula, and the text in a field on a
 rotated page is not turned with the page.
 
+### Slices S15 and S10 on `claude/cloud-editor-s15` (2026-12-17)
+
+Cut from `claude/cloud-editor-s14` at `2948939`.
+
+**Which space the engine's text spans are in.** Not user space. Measured at
+the pin (`text_spans_are_in_the_rendered_page_space` in `pdf_engine.rs`): a
+span's x/y is its first glyph's origin on the page as rendered (the CropBox
+turned by /Rotate), y up from the rendered page's bottom-left corner; its
+width runs along the text whatever the turn, and `transform` says which way
+the text reads. On a turned page the glyphs come back as separate spans. So
+two spaces live on a page, and `src/viewer/geometry/pageSpace.ts` names both:
+text space (spans, the text structure, its hit test, hover boxes, search
+hits, the paragraph being edited) and user space (annotations, form fields,
+links, anything drawn).
+
+- `639db31` (S15). Text space: the upright mapping on the rendered size was
+  already right for an offset CropBox; on a turned page each span is turned at
+  ingest into the box its glyphs cover (`runTurnOf`, `runBox`) and the text
+  layer lays the run out reading the way it reads (`runPlacement`). User
+  space: `AnnotationOverlay` (markers, highlights, the selection frame and its
+  drag, draft rectangle and ink) and the `PageCanvas` pointer go through the
+  page space; a text selection that becomes markup or a redaction is moved to
+  user space (`textRectToPdf`). `FormOverlay` turns the text of a text or
+  choice field with the page. `ObjectSelectionOverlay` takes a page space; it
+  is not mounted anywhere.
+- `ec81121` (S10). The Select All state lives in
+  `src/viewer/text/wholeDocumentSelection.ts`; every text layer draws its spans
+  as selected while it holds, also one that mounts later. A selection that
+  ends in a text layer without a mouse-up there (put back after its page
+  remounted, or made with the keyboard) gets its floating toolbar.
+
+Tests first. S15: the S14 vitest table now also takes the engine's span
+through the Tauri engine and the text layer, a selection made into markup, a
+click on the text, highlights, markers and search hits, a drawn rectangle and
+a drag, the object selection box and the turned field text; 24 of its cases
+fail without the component changes. S10: two new cases in
+`text-selection-scroll.spec.ts` (Select All on a page that mounts afterwards;
+the toolbar back after its page remounted) fail against the previous text
+layer, plus vitest cases for the hook and the text layer.
+
+| Check | Result on `claude/cloud-editor-s15` |
+|---|---|
+| `npm run build`, `npm run typecheck`, `npm run lint` | pass |
+| `npx vitest run` | 8,911 pass, 91 fail (9,004 total): no new failure against `claude/cloud-editor-s14` run on the same machine the same day (8,870 pass, 92 fail). The one that passes here is the `state-across-steps` subshell timing case. |
+| e2e `text-selection-scroll.spec.ts` / `smoke-shell.spec.ts` | 6/6 pass / 1 pass, 3 declared skips |
+| `cargo clippy --all-targets -- -D warnings` | pass |
+| `cargo test --no-fail-fast` (same local fixtures) | 502 pass, the same 10 fail |
+
+Still open after S15:
+
+- A span of several turned glyphs reports one glyph's width at the pin
+  (`"llo"` on a page turned 90), so its box in the text layer is too short.
+  Engine-side.
+- The inline text editor, the text context bar and the edit pill on a turned
+  page; text set at angles other than quarter turns.
+- `pick_occurrence` matches a text edit's anchor (text space) against
+  `pdf_manip` matches; on a cropped page the two may not be in the same space.
+  Not measured.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -182,11 +241,11 @@ or more.
 | **S7** #1023 quality suite: measure open/render and Office export | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
 | **S8** name the PKCS#12 failure in the Sign panel | `src-tauri/src/pdf_engine.rs` (the `sign` path only), `src/i18n/**` sign strings, the Sign panel component | A new Rust test: a p12 with an unsupported MAC returns the engine's reason, not "Failed to load PKCS#12 certificate". A wrong password still says wrong password. | S |
 | **S9** Select All and Copy from the native Edit menu (#4295 follow-up) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
-| **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) | `src/viewer/components/PageCanvas.tsx`, `src/viewer/components/TextLayer.tsx` | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
+| **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) (**done** on `claude/cloud-editor-s15`, `ec81121`) | `src/viewer/components/TextLayer.tsx`, new `src/viewer/text/wholeDocumentSelection.ts`, `src/viewer/hooks/useKeyboardShortcuts.ts` (the Select All flag moves to the new module, so this touches S9's file), `src/styles/viewer-v3.css`, the e2e harness | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
 | **S11** report the real SDK version | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
 | **S12** rustfmt config and format pass | new `src-tauri/rustfmt.toml`, then `cargo fmt` over `src-tauri/**/*.rs` (touches everything, so run it last, after all other slices) | `cargo fmt --check` exits 0 and `cargo test` is unchanged | S |
 | **S14** #1046 rest: form fields and links on rotated or cropped pages (**done** on `claude/cloud-editor-s14`, `6da672d` and `08f8563`) | `src-tauri/src/pdf_engine.rs` (`PageInfo`), the page model and its Tauri mapping, new `src/viewer/geometry/pageSpace.ts`, `FormOverlay.tsx`, `LinkOverlay.tsx`, `ViewerApp.tsx` | Overlays sit on the widget on a page with `/Rotate` 90, 180 or 270 and on a page whose CropBox does not start at the origin | M |
-| **S15** the other overlays on rotated or cropped pages | `TextLayer.tsx`, `AnnotationOverlay.tsx`, `ObjectSelectionOverlay.tsx`, `PageCanvas.tsx` (pointer to user space), `textHoverHitTest.ts`, `FormOverlay.tsx` (turn the field text) | The pageSpace table extended to text spans, a highlight and a click on a rotated and a cropped page; first check which space the engine's text spans are in | M |
+| **S15** the other overlays on rotated or cropped pages (**done** on `claude/cloud-editor-s15`, `639db31`) | `TextLayer.tsx`, `AnnotationOverlay.tsx`, `ObjectSelectionOverlay.tsx`, `PageCanvas.tsx` (pointer to user space), `FormOverlay.tsx` (turn the field text), `pageSpace.ts`, `TauriQueryEngine.ts` and `model.ts` (spans turned at ingest), `ViewerApp.tsx`; `textHoverHitTest.ts` needed no change, because the spans are in text space | The pageSpace table extended to text spans, a highlight and a click on a rotated and a cropped page; first check which space the engine's text spans are in | M |
 | **S13** version bump and release notes | `package.json`, `src-tauri/Cargo.toml` (`version` only), `src-tauri/tauri.conf.json` (`version`), new `docs/release-notes/<version>.md` | The versions agree, and the release notes list 4295, 4296, 1139, J-77 and the SDK 1.7 changes | S |
 
 ## 4. Release checklist
@@ -197,7 +256,8 @@ decision that a cloud job does not have.
 0. **OWNER**: review `claude/cloud-editor-integration` merge by merge (table at
    the top) and decide whether it replaces `claude/cloud-editor-170-prep` as
    the release candidate. Nothing has been merged into `main`. Then review
-   `claude/cloud-editor-s14` on top of it.
+   `claude/cloud-editor-s14` on top of it, and `claude/cloud-editor-s15` on top
+   of that.
 
 1. **OWNER**: SDK 1.7.0 is tagged `v1.7.0` on `pdfluent/engine`. The tag is
    reachable from the GitLab mirror, because the CI runner fetches the engine
@@ -225,6 +285,8 @@ decision that a cloud job does not have.
    - Open a form in Edit or Review mode: no form bar; back in Read mode the bar and the fields are there (#1046).
    - Drag a selection from one page into the next without visiting the second page first: both pages' text is selected (#4296).
    - S14: open a form whose pages are rotated (90, 180, 270) or cropped; each field's input and each link sits on its widget, and the rotated pages are not stretched.
+   - S15: on a rotated and on a cropped page, select text (the selection lies on the rendered text), highlight it from the toolbar (the highlight lands on that text), click an existing annotation, draw a rectangle; type in a form field on a rotated page (the text reads along the field).
+   - S10: Cmd/Ctrl+A on a 10-page PDF, scroll to the end: every page shows the selection; a click clears it. Select text, scroll it out of the render window and back: the selection and its toolbar are both there.
    - Fill an XFA form, save, reopen, and the value is still there.
 7. Claims: update `docs/SHIPPED.json`, the store listing (`docs/app-store-metadata.md`,
    `tests/store-listing-truth.test.ts`) and any SDK version claim (S11). Do not
