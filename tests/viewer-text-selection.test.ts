@@ -178,8 +178,12 @@ describe('ViewerApp — text selection wiring', () => {
     expect(viewerAppSource).toContain('navigator.clipboard.writeText');
   });
 
-  it('page change clears text selection', () => {
-    expect(viewerAppSource).toContain("window.getSelection()?.removeAllRanges()");
+  // Issue 4296: the scroll tracker changes the page, so a page change must not
+  // clear the selection; it is kept in document coordinates instead
+  // (tests/e2e/text-selection-scroll.spec.ts covers the behaviour). Only a new
+  // document clears it (tests/viewer-text-spans-bridge.test.ts).
+  it('keeps the text selection across page changes', () => {
+    expect(viewerAppSource).toContain('useDocumentTextSelection(pageStackEl, pdfDoc?.id)');
   });
 
   it('passes every mounted page its own textSpans (issue 4296)', () => {

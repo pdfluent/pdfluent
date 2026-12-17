@@ -613,6 +613,7 @@ export const PageCanvas = memo(function PageCanvas({
         <div style={{ position: 'absolute', inset: 0, zIndex: 20, pointerEvents: isEditMode ? 'none' : undefined }}>
           <TextLayer
             passThrough={isEditMode}
+            pageIndex={pageIndex}
             textSpans={textSpans}
             pageWidthPt={pageWidthPt}
             pageHeightPt={pageHeightPt}

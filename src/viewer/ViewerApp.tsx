@@ -62,6 +62,7 @@ import type { ExportFormat } from './components/ExportDialog';
 import { sortBlocksForReading } from './text/textReadingOrder';
 import { pickPdfPath } from '../platform/native/fileDialogs';
 import { repairPdfTextArtifacts } from '../lib/textIntelligence';
+import { useDocumentTextSelection } from './hooks/useDocumentTextSelection';
 
 // Lazy-load dialogs and panels that are not shown on initial render
 /** One shared empty span list, so a page without spans keeps a stable prop. */
@@ -1125,6 +1126,11 @@ export function ViewerApp() {
     }
   }, [mode, setMode, handleEditEntry]);
 
+  // The selection is kept in document coordinates and put back when the text
+  // layers it points into are re-rendered after a scroll (issue 4296).
+  const [pageStackEl, setPageStackEl] = useState<HTMLDivElement | null>(null);
+  useDocumentTextSelection(pageStackEl, pdfDoc?.id);
+
   // ---------------------------------------------------------------------------
   // Fetch positioned text spans for the current page (enables text selection/copy).
   // ---------------------------------------------------------------------------
@@ -1943,7 +1949,7 @@ export function ViewerApp() {
           {pdfDoc && !docLoading && mode !== 'organize' && (
             // dir="ltr": the pages are the document's own geometry. A
             // right-to-left UI mirrors the chrome around them, never the pages.
-            <div className="v3-page-stack" dir="ltr" {...stateDataAttr(annotationInteractionState)}>
+            <div ref={setPageStackEl} className="v3-page-stack" dir="ltr" {...stateDataAttr(annotationInteractionState)}>
               {Array.from({ length: pageCount }, (_, i) => {
                 const pageW = pdfDoc.pages[i]?.size.width ?? 595;
                 const pageH = pdfDoc.pages[i]?.size.height ?? 842;
