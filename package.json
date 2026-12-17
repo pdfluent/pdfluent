@@ -13,7 +13,7 @@
     "verify:embed": "node scripts/verify-frontend-embed.mjs",
     "release:windows": "bash scripts/release-windows-remote.sh",
     "publish:release": "bash scripts/publish-release.sh",
-    "lint": "eslint src",
+    "lint": "node scripts/quality/eslint-disable-ratchet.mjs --check && eslint src",
     "test": "vitest run",
     "screenshots": "vitest run --config vitest.screenshots.config.ts",
     "screenshots:compose": "node scripts/screenshots/compose.mjs",

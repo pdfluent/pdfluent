@@ -1,0 +1,10 @@
+{
+  "reason": "Most eslint-disable directives src/ may hold, per rule (#1706). A ceiling only goes down: see scripts/quality/eslint-disable-ratchet.mjs.",
+  "total": 73,
+  "rules": {
+    "react-hooks/exhaustive-deps": 69,
+    "@typescript-eslint/no-explicit-any": 2,
+    "no-constant-condition": 1,
+    "react-hooks/rules-of-hooks": 1
+  }
+}
