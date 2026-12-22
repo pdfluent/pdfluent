@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Välj ett certifikat och ange dess lösenord först.",
       "signSaved": "Signerad kopia sparad som {{name}}",
       "signFailed": "Signeringen misslyckades: {{message}}",
+      "signWrongPassword": "Certifikatets lösenord är fel.",
+      "signCertificateUnusable": "Det här certifikatet kan inte användas: {{reason}}",
       "usageRights": "Reader-aktivering (användningsrättigheter)",
       "usageRightsInvalidated": "Användningsrättigheter ogiltigförklarade — filen redigerades, så Adobe Reader behandlar den inte längre som ett aktiverat formulär."
     },

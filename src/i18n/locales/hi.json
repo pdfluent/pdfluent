@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "पहले प्रमाणपत्र चुनें और उसका पासवर्ड दर्ज करें।",
       "signSaved": "हस्ताक्षरित प्रति {{name}} के रूप में सहेजी गई",
       "signFailed": "हस्ताक्षर विफल: {{message}}",
+      "signWrongPassword": "प्रमाणपत्र का पासवर्ड गलत है।",
+      "signCertificateUnusable": "इस प्रमाणपत्र का उपयोग नहीं किया जा सकता: {{reason}}",
       "usageRights": "Reader सक्षमता (उपयोग अधिकार)",
       "usageRightsInvalidated": "उपयोग अधिकार अमान्य — इस फ़ाइल में बदलाव किया गया था, इसलिए Adobe Reader अब इसे सक्षम फ़ॉर्म नहीं मानता।"
     },

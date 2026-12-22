@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Wählen Sie zuerst ein Zertifikat aus und geben Sie dessen Passwort ein.",
       "signSaved": "Signierte Kopie gespeichert als {{name}}",
       "signFailed": "Signierung fehlgeschlagen: {{message}}",
+      "signWrongPassword": "Das Zertifikatskennwort ist falsch.",
+      "signCertificateUnusable": "Dieses Zertifikat kann nicht verwendet werden: {{reason}}",
       "usageRights": "Reader-Aktivierung (Nutzungsrechte)",
       "usageRightsInvalidated": "Nutzungsrechte ungültig — diese Datei wurde bearbeitet, daher behandelt Adobe Reader sie nicht mehr als aktiviertes Formular."
     },

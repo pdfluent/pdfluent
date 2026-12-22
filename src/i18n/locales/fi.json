@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Valitse ensin varmenne ja anna sen salasana.",
       "signSaved": "Allekirjoitettu kopio tallennettu nimellä {{name}}",
       "signFailed": "Allekirjoitus epäonnistui: {{message}}",
+      "signWrongPassword": "Varmenteen salasana on väärä.",
+      "signCertificateUnusable": "Tätä varmennetta ei voi käyttää: {{reason}}",
       "usageRights": "Readerin käyttöönotto (käyttöoikeudet)",
       "usageRightsInvalidated": "Käyttöoikeudet mitätöity — tätä tiedostoa on muokattu, joten Adobe Reader ei enää käsittele sitä käyttöön otettuna lomakkeena."
     },

@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Előbb válasszon tanúsítványt, és adja meg a jelszavát.",
       "signSaved": "Az aláírt másolat mentve: {{name}}",
       "signFailed": "Az aláírás sikertelen: {{message}}",
+      "signWrongPassword": "A tanúsítvány jelszava helytelen.",
+      "signCertificateUnusable": "Ez a tanúsítvány nem használható: {{reason}}",
       "usageRights": "Reader engedélyezése (használati jogok)",
       "usageRightsInvalidated": "A használati jogok érvénytelenítve — ezt a fájlt módosították, ezért az Adobe Reader már nem kezeli engedélyezett űrlapként."
     },

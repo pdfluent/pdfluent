@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "請先選擇憑證並輸入其密碼。",
       "signSaved": "已簽署的副本已儲存為 {{name}}",
       "signFailed": "簽署失敗：{{message}}",
+      "signWrongPassword": "憑證密碼錯誤。",
+      "signCertificateUnusable": "無法使用此憑證：{{reason}}",
       "usageRights": "Reader 啟用（使用權限）",
       "usageRightsInvalidated": "使用權限已失效 — 此檔案已被修改，因此 Adobe Reader 不再將其視為已啟用的表單。"
     },

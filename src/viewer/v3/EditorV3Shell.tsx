@@ -113,6 +113,7 @@ import { removePasswordForm, type PasswordRemovalState } from '../state/removePa
 import { SignaturePad, SIGNATURE_PAD_HEIGHT, SIGNATURE_PAD_WIDTH } from './SignaturePad';
 import { hexToPdfColor, isMovableAnnotation } from '../interaction/annotationGeometry';
 import { onShellToast } from './shellToast';
+import { signFailureMessage } from './signFailure';
 import { pickImage } from './imagePick';
 import { ARM_HINT, armFromControl, selectionActions, signDialogFor, type ArmControl, type Armed, type SignControl } from './placementControls';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -3738,7 +3739,7 @@ function CertificateSignControls({
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       update(taskId, { status: 'error', label: t('tasks.signFailed') });
-      onShowToast(t('editorV3.esign.signFailed', { message }));
+      onShowToast(signFailureMessage(message, t));
     } finally {
       setBusy(false);
     }

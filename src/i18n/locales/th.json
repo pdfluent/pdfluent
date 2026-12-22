@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "เลือกใบรับรองและป้อนรหัสผ่านก่อน",
       "signSaved": "บันทึกสำเนาที่ลงนามแล้วเป็น {{name}}",
       "signFailed": "การลงนามล้มเหลว: {{message}}",
+      "signWrongPassword": "รหัสผ่านของใบรับรองไม่ถูกต้อง",
+      "signCertificateUnusable": "ไม่สามารถใช้ใบรับรองนี้ได้: {{reason}}",
       "usageRights": "การเปิดใช้งาน Reader (สิทธิ์การใช้งาน)",
       "usageRightsInvalidated": "สิทธิ์การใช้งานถูกยกเลิก — ไฟล์นี้ถูกแก้ไข ดังนั้น Adobe Reader จะไม่ถือว่าเป็นฟอร์มที่เปิดใช้แล้วอีกต่อไป."
     },

@@ -1435,6 +1435,8 @@
       "signNeedsCertificate": "Kies eerst een certificaat en voer het wachtwoord in.",
       "signSaved": "Ondertekende kopie opgeslagen als {{name}}",
       "signFailed": "Ondertekenen mislukt: {{message}}",
+      "signWrongPassword": "Het wachtwoord van het certificaat is onjuist.",
+      "signCertificateUnusable": "Dit certificaat kan niet worden gebruikt: {{reason}}",
       "usageRights": "Reader-inschakeling (gebruiksrechten)",
       "usageRightsInvalidated": "Gebruiksrechten ongeldig gemaakt — dit bestand is bewerkt, dus Adobe Reader behandelt het niet langer als een ingeschakeld formulier."
     },

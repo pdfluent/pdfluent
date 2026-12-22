@@ -1393,6 +1393,8 @@
       "signNeedsCertificate": "Nejprve vyberte certifikát a zadejte jeho heslo.",
       "signSaved": "Podepsaná kopie uložena jako {{name}}",
       "signFailed": "Podepsání selhalo: {{message}}",
+      "signWrongPassword": "Heslo certifikátu je nesprávné.",
+      "signCertificateUnusable": "Tento certifikát nelze použít: {{reason}}",
       "usageRights": "Povolení pro Reader (práva užití)",
       "usageRightsInvalidated": "Práva užití byla zneplatněna — tento soubor byl upraven, takže Adobe Reader s ním již nezachází jako s povoleným formulářem."
     },

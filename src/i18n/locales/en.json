@@ -1404,6 +1404,8 @@
       "signNeedsCertificate": "Choose a certificate and enter its password first.",
       "signSaved": "Signed copy saved as {{name}}",
       "signFailed": "Signing failed: {{message}}",
+      "signWrongPassword": "The certificate password is wrong.",
+      "signCertificateUnusable": "This certificate cannot be used: {{reason}}",
       "fillAndSign": "Fill in your documents and sign",
       "addSignature": "Add signature",
       "addInitials": "Add initials",
