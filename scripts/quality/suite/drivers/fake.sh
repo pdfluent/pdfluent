@@ -99,3 +99,18 @@ driver_s4_probes() {
 # the coverage rule -- a registered control the walk never touched is a row, not
 # an absence -- be tested on a runner with no artefact and no window server.
 driver_ui_walk() { _fake_stage ui_walk; }
+
+# S6. The fixture answers with what the ratchet printed per capability and the
+# summary the report rows carry, so the reading of a ratchet answer -- a floor
+# held, a floor broken, no floor yet, a run that could not be judged -- is
+# tested on every push without a Rust toolchain. PDFLUENT_AXES_MEASURE=1 makes
+# the fake lane measure for real (suite/axes/measure.sh), which is how the step
+# is run end to end on a Linux box that has no artefact to launch.
+driver_axes_where() {
+  if [ "${PDFLUENT_AXES_MEASURE:-0}" = "1" ]; then printf 'here'; else printf 'fixture'; fi
+}
+driver_axes_stage() {
+  local cap
+  _fake_stage axes_summary
+  for cap in open_render export_docx export_xlsx export_pptx; do _fake_stage "axes_${cap}"; done
+}

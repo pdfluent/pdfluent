@@ -1,0 +1,29 @@
+# The measuring seam the release suite's S6 runs: open/render and Office export
+# through the editor's own engine calls, one document per process. Built from
+# the checkout the suite verified against the artefact (scripts/quality/suite/
+# axes/measure.sh), never published.
+#
+# Not a member of any workspace, and with no lock file of its own: measure.sh
+# copies src-tauri/Cargo.lock in before it builds, so the engine this measures
+# is the engine the editor locks, byte for byte.
+[package]
+name = "pdfluent-axes-measure"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "LicenseRef-PDFluent-Proprietary"
+
+[[bin]]
+name = "axes-measure"
+path = "src/main.rs"
+
+[dependencies]
+pdfluent-desktop = { path = "../../../../../src-tauri" }
+serde_json = "1"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[workspace]

@@ -16,7 +16,7 @@
 #   scripts/quality/release_suite.sh --artefact <dmg|msi> --platform macos|windows|fake \
 #       [--commit <sha>] [--machine <class>] [--report-dir quality/reports] \
 #       [--work <dir>] [--keep] [--expect-updater] [--no-watchdog] \
-#       [--mode release|ci] [--steps s1,s2,s3,s4,s5]
+#       [--mode release|ci] [--steps s1,s2,s3,s4,s5,s6]
 #
 # --mode ci judges an unsigned CI build (quality.yml, macos-app / windows-app)
 # instead of a release artefact. It runs the same drivers on the same golden
@@ -31,7 +31,14 @@
 # --steps narrows the run to the steps listed. A step left out is not silent:
 # it gets a SKIPPED (not a pass) line on stderr and a NOT_APPLICABLE row that
 # says it was outside the scope of this run, so the report shows what it did
-# not judge. Defaults to all five.
+# not judge. Defaults to all six for a release run. A ci run defaults to s1..s5:
+# S6 builds and runs the measuring seam (suite/axes/measure.sh), which a CI
+# lane has to ask for by name rather than inherit.
+#
+# S6 measures open/render and Office export (four axes each) and holds them to
+# quality/axes/<capability>.tsv through scripts/quality/ratchet.py. With no
+# floor for this platform yet its rows are SKIPPED with the numbers on them;
+# suite/axes/bless.sh turns a run into that floor (#1023).
 #
 # Exit codes:
 #   0  every step PASS                          → publishing may proceed
@@ -52,7 +59,7 @@ cd "${REPO_ROOT}"
 
 ARTEFACT=""; PLATFORM=""; COMMIT=""; MACHINE="${PDFLUENT_MACHINE_CLASS:-}"
 REPORT_DIR="quality/reports"; WORK=""; KEEP=0; EXPECT_UPDATER=0; WATCHDOG=1
-SUITE_MODE="release"; STEPS="s1,s2,s3,s4,s5"
+SUITE_MODE="release"; STEPS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --artefact) ARTEFACT="${2:-}"; shift 2 ;;
@@ -67,7 +74,7 @@ while [ $# -gt 0 ]; do
     --no-watchdog) WATCHDOG=0; shift ;;
     --mode) SUITE_MODE="${2:-}"; shift 2 ;;
     --steps) STEPS="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '9,48p' "$0"; exit 0 ;;
+    -h|--help) sed -n '9,49p' "$0"; exit 0 ;;
     *) echo "release_suite: unknown argument $1" >&2; exit 2 ;;
   esac
 done
@@ -81,8 +88,11 @@ case "${SUITE_MODE}" in
   release|ci) ;;
   *) echo "✘ --mode must be release or ci (got '${SUITE_MODE}')" >&2; exit 2 ;;
 esac
+if [ -z "${STEPS}" ]; then
+  if [ "${SUITE_MODE}" = "ci" ]; then STEPS="s1,s2,s3,s4,s5"; else STEPS="s1,s2,s3,s4,s5,s6"; fi
+fi
 for s in ${STEPS//,/ }; do
-  case "$s" in s1|s2|s3|s4|s5) ;; *) echo "✘ --steps takes s1..s5 (got '${s}')" >&2; exit 2 ;; esac
+  case "$s" in s1|s2|s3|s4|s5|s6) ;; *) echo "✘ --steps takes s1..s5 and s6 (got '${s}')" >&2; exit 2 ;; esac
 done
 
 WORK="${WORK:-$(mktemp -d "${TMPDIR:-/tmp}/pdfluent-release-suite.XXXXXX")}"
@@ -197,7 +207,7 @@ emit_gaps() {
   done <<< "$(driver_gaps)"
 }
 
-for s in s1_identity s2_launch s3_offline s4_updater s5_ui_walk; do
+for s in s1_identity s2_launch s3_offline s4_updater s5_ui_walk s6_axes; do
   case ",${STEPS}," in
     *",${s%%_*},"*) ;;
     *)

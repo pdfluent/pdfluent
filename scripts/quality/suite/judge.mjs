@@ -459,6 +459,59 @@ export const JUDGES = {
   },
 };
 
+// ── S6 axes ──────────────────────────────────────────────────────────────────
+//
+// `axes:<capability>` reads `axes_<capability>`: what scripts/quality/ratchet.py
+// printed and its exit code, for one capability of the S6 run. The ratchet is
+// the one judge of a number against its floor (docs/QUALITY_ROUNDS.md); this
+// only says what its answer means for a release, and puts the corpus numbers
+// from axes_summary on the row so the report shows what was measured even when
+// it passed.
+const AXES_SKIP_NO_BASELINE = /SKIPPED \(not a pass\): (no baseline rows for platform [^\s;]+)/;
+
+function axesSummary(work, capability) {
+  const p = readProbe(work, "axes_summary");
+  if (p.missing) return null;
+  try { return JSON.parse(p.out)[capability] ?? null; } catch { return null; }
+}
+
+export function judgeAxes(p, capability, summary) {
+  const numbers = { ...(summary ?? {}) };
+  const lines = p.out.split("\n").map((l) => l.trim()).filter(Boolean);
+  const verdictLine = lines.find((l) => l.startsWith('{"axes"'));
+  const findings = lines.filter((l) => l.startsWith(`[${capability}]`));
+  const advisory = findings.filter((l) => l.includes("] ADVISORY ("));
+  const hard = findings.filter((l) => !l.includes("] ADVISORY (") && !l.includes("SKIPPED (not a pass)"));
+  numbers.advisory = advisory.length;
+  if (!summary) return fail(`axes_summary holds no numbers for ${capability}, so there is nothing the ratchet output can be said to be about`, numbers);
+  if (!summary.documents) return skip(`no document was measured for ${capability}`, numbers);
+  if (p.rc === 2) {
+    const why = lines.find((l) => l.startsWith("ratchet: cannot measure:"))?.replace("ratchet: cannot measure: ", "") ?? firstLine(p.out);
+    return skip(`the ratchet could not judge ${capability}: ${why || "rc 2"}`, numbers);
+  }
+  if (p.rc === 1) {
+    numbers.findings = hard.length;
+    return fail(hard.slice(0, 3).map((l) => l.replace(`[${capability}] `, "")).join("; ") || `ratchet rc 1 for ${capability}`, numbers);
+  }
+  if (p.rc !== 0) return fail(`ratchet rc ${p.rc} for ${capability}: ${firstLine(p.out)}`, numbers);
+  // A row the ratchet had no floor for is measured and not judged. The suite
+  // does not get to call that a pass: the numbers are on the row, and bless.sh
+  // turns them into the floor the next run is held to.
+  const noBaseline = lines.map((l) => AXES_SKIP_NO_BASELINE.exec(l)).find(Boolean);
+  if (noBaseline) {
+    return skip(`${capability} was measured on ${summary.documents} documents, but there are ${noBaseline[1]}; bless this run (scripts/quality/suite/axes/bless.sh) to make them the floor`, numbers);
+  }
+  if (!verdictLine) return fail(`the ratchet printed no verdict line for ${capability}`, numbers);
+  // Not a hard finding left, yet rc 0 -- the ratchet agrees the run held its floor.
+  if (hard.length) return fail(`rc 0 but the ratchet printed findings: ${hard[0]}`, numbers);
+  return pass(numbers);
+}
+
+JUDGES.axes = {
+  step: "S6", capability: "axes", probe: "axes",
+  run: (p) => fail(`axes needs a capability (axes:<capability>), got ${p.id ?? "none"}`),
+};
+
 export function probeNameFor(id, explicit) {
   if (explicit) return explicit;
   const j = JUDGES[id];
@@ -488,7 +541,7 @@ export function judgeOne(work, spec, meta) {
   if (!j) throw new Error(`judge: no rule for check "${id}"`);
   // `open:<document>` reads the probe written for that document; every other
   // check reads one fixed probe.
-  const suffix = key !== id && key === "open" ? `_${id.slice(key.length + 1)}` : "";
+  const suffix = key !== id && (key === "open" || key === "axes") ? `_${id.slice(key.length + 1)}` : "";
   const probeName = probeNameFor(key, explicitProbe) + suffix;
   const p = { ...readProbe(work, probeName), work };
   const extra = extras(work, id);
@@ -499,7 +552,9 @@ export function judgeOne(work, spec, meta) {
       : skip(`${probeName}: the probe did not run on this platform`);
   } else {
     try {
-      verdict = j.run(p, meta, { numbers: extra.numbers });
+      verdict = key === "axes" && key !== id
+        ? judgeAxes(p, id.slice(key.length + 1), axesSummary(work, id.slice(key.length + 1)))
+        : j.run(p, meta, { numbers: extra.numbers });
     } catch (e) {
       verdict = fail(`judging ${id} threw: ${String(e.message).split("\n")[0]}`);
     }
@@ -507,7 +562,8 @@ export function judgeOne(work, spec, meta) {
   return {
     step: j.step,
     id,
-    capability: j.capability,
+    // An S6 row carries the capability it measured, in the ratchet's words.
+    capability: key === "axes" && key !== id ? id.slice(key.length + 1) : j.capability,
     status: verdict.status,
     ms: extra.ms,
     numbers: { ...extra.numbers, ...(verdict.numbers ?? {}) },

@@ -1,0 +1,6 @@
+{
+  "open_render": {"documents": 2, "completed": 2, "speed_p50_ms_median": 41.5, "speed_p95_ms_max": 88.2, "nonblank_pages_min": 1, "pages_rendered_min": 1, "peak_rss_mib_max": 61.3},
+  "export_docx": {"documents": 2, "completed": 2, "speed_p50_ms_median": 12.1, "speed_p95_ms_max": 20.4, "package_valid_min": 1, "words_retained_min": 0.97, "size_ratio_max": 0.41},
+  "export_xlsx": {"documents": 2, "completed": 2, "speed_p50_ms_median": 9.8, "speed_p95_ms_max": 15.0, "package_valid_min": 1, "words_retained_min": 0.88, "size_ratio_max": 0.35},
+  "export_pptx": {"documents": 2, "completed": 2, "speed_p50_ms_median": 14.2, "speed_p95_ms_max": 22.9, "package_valid_min": 1, "words_retained_min": 0.99, "size_ratio_max": 0.52}
+}
