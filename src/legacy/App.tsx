@@ -13,7 +13,7 @@
 // @ts-nocheck applied because this file is quarantined pending removal.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { copyFile, exists, readFile, remove, writeFile } from "@tauri-apps/plugin-fs";
+import { copyFile, exists, readFile, writeFile } from "@tauri-apps/plugin-fs";
 import { check as checkForUpdates } from "@tauri-apps/plugin-updater";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { Toolbar } from "../components/Toolbar";
@@ -180,40 +180,94 @@ import {
 } from "../lib/audit-log";
 import type { AuditEntry } from "../lib/audit-log";
 import { Settings } from "../components/Settings";
+import { base64ToBytes, cloneBytes, convertPngToJpeg } from "./app/bytes";
+import {
+  createRecoverySnapshotPath,
+  createSafeWritePaths,
+  removeIfExists,
+  replaceFileExtension,
+} from "./app/paths";
+import type {
+  AddImageDialogDraft,
+  AppDialogRequest,
+  AppDialogResult,
+  AppDialogState,
+  ExportEncryptedCopyDialogDraft,
+  ExportImagesDialogDraft,
+  ImportEncryptedCopyDialogDraft,
+  ProtectDialogDraft,
+  RedactionDialogDraft,
+  RemoveImageAreaDialogDraft,
+  SignDialogDraft,
+  WatermarkDialogDraft,
+} from "./app/dialogDrafts";
+import {
+  createDefaultAddImageDialogDraft,
+  createDefaultExportEncryptedCopyDialogDraft,
+  createDefaultExportImagesDialogDraft,
+  createDefaultImportEncryptedCopyDialogDraft,
+  createDefaultProtectDialogDraft,
+  createDefaultRedactionDialogDraft,
+  createDefaultRemoveImageAreaDialogDraft,
+  createDefaultSignDialogDraft,
+  createDefaultWatermarkDialogDraft,
+} from "./app/dialogDrafts";
+import type {
+  ViewMode,
+} from "./app/viewState";
+import {
+  persistViewState,
+  readViewState,
+} from "./app/viewState";
+import {
+  DEFAULT_SCALE,
+  MAX_SCALE,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SCALE,
+  MIN_SIDEBAR_WIDTH,
+  SCALE_STEP,
+  SIDEBAR_WIDTH_STEP,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+  calculateFitToWidthScale,
+  clampSidebarWidth,
+  readSidebarWidth,
+} from "./app/layout";
+import {
+  parseBooleanInput,
+  parseLayerOrderInput,
+  parseNumberInput,
+  parseRectInput,
+  parseRedactionRegions,
+} from "./app/inputParsing";
+import {
+  isPrimaryModifierPressed,
+  matchesPrimaryShortcut,
+  matchesRedoShortcut,
+  matchesUndoShortcut,
+} from "./app/shortcuts";
 
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 5.0;
-const SCALE_STEP = 0.25;
-const DEFAULT_SCALE = 1.5;
+// Re-exported: tests and callers import these from the shell module.
+export { calculateFitToWidthScale };
+export {
+  isPrimaryModifierPressed,
+  matchesPrimaryShortcut,
+  matchesRedoShortcut,
+  matchesUndoShortcut,
+} from "./app/shortcuts";
+
 const DEFAULT_VIEW_MODE: ViewMode = "continuous";
-const MIN_SIDEBAR_WIDTH = 148;
-const MAX_SIDEBAR_WIDTH = 232;
-const SIDEBAR_WIDTH_STEP = 14;
-const DEFAULT_SIDEBAR_WIDTH = 170;
-const SIDEBAR_WIDTH_STORAGE_KEY = "pdfluent:sidebar-width";
 const SIDEBAR_VISIBLE_STORAGE_KEY = "pdfluent:sidebar-visible";
 const FORM_PANEL_VISIBLE_STORAGE_KEY = "pdfluent:form-panel-visible";
 const COMMENTS_PANEL_VISIBLE_STORAGE_KEY = "pdfluent:comments-panel-visible";
 const RECENT_FILES_STORAGE_KEY = "pdfluent:recent-files";
 const RECENT_FILES_LIMIT = 10;
 const MUTATION_HISTORY_LIMIT = 40;
-const FORM_PANEL_WIDTH_PX = 300;
-const COMMENTS_PANEL_WIDTH_PX = 320;
-const ADMIN_PANEL_WIDTH_PX = 300;
-const FIT_WIDTH_VIEWER_GUTTER_PX = 72;
 
-type ViewMode = "single" | "continuous";
-type PlatformTheme = "mac" | "windows" | "other";
+export type PlatformTheme = "mac" | "windows" | "other";
 
 interface SearchMatch {
   pageIndex: number;
   lineIndex: number;
-}
-
-interface PersistedViewState {
-  currentPage: number;
-  scale: number;
-  viewMode: ViewMode;
 }
 
 interface MutationHistoryEntry {
@@ -227,255 +281,6 @@ interface OcrRunPreset {
   preprocessMode?: OcrPreprocessMode;
   manualSteps?: string[];
   forceOnTextPages?: boolean;
-}
-
-type AppDialogMode = "prompt" | "confirm" | "alert";
-
-interface AppDialogRequest {
-  mode: AppDialogMode;
-  title: string;
-  description?: string;
-  defaultValue?: string;
-  placeholder?: string;
-  inputType?: "text" | "password";
-  confirmLabel?: string;
-  cancelLabel?: string;
-}
-
-interface AppDialogState {
-  mode: AppDialogMode;
-  title: string;
-  description: string;
-  value: string;
-  placeholder: string;
-  inputType: "text" | "password";
-  confirmLabel: string;
-  cancelLabel: string;
-}
-
-interface AppDialogResult {
-  confirmed: boolean;
-  value: string;
-}
-
-interface SignDialogDraft {
-  certPath: string;
-  password: string;
-  signerName: string;
-  reason: string;
-  location: string;
-  contactInfo: string;
-  x: string;
-  y: string;
-  width: string;
-  height: string;
-}
-
-function createDefaultSignDialogDraft(): SignDialogDraft {
-  return {
-    certPath: "",
-    password: "",
-    signerName: "PDFluent Signer",
-    reason: "Approved",
-    location: "EU",
-    contactInfo: "",
-    x: "36",
-    y: "36",
-    width: "220",
-    height: "70",
-  };
-}
-
-interface ProtectDialogDraft {
-  userPassword: string;
-  ownerPassword: string;
-}
-
-function createDefaultProtectDialogDraft(): ProtectDialogDraft {
-  return {
-    userPassword: "",
-    ownerPassword: "",
-  };
-}
-
-interface WatermarkDialogDraft {
-  text: string;
-  opacity: string;
-  rotationDegrees: string;
-  fontSize: string;
-}
-
-function createDefaultWatermarkDialogDraft(): WatermarkDialogDraft {
-  return {
-    text: "CONFIDENTIAL",
-    opacity: "0.2",
-    rotationDegrees: "30",
-    fontSize: "42",
-  };
-}
-
-interface AddImageDialogDraft {
-  imagePath: string;
-  x: string;
-  y: string;
-  width: string;
-  height: string;
-  opacity: string;
-  rotationDegrees: string;
-  layerOrder: "front" | "back";
-}
-
-function createDefaultAddImageDialogDraft(): AddImageDialogDraft {
-  return {
-    imagePath: "",
-    x: "36",
-    y: "36",
-    width: "220",
-    height: "160",
-    opacity: "1",
-    rotationDegrees: "0",
-    layerOrder: "front",
-  };
-}
-
-interface RemoveImageAreaDialogDraft {
-  x: string;
-  y: string;
-  width: string;
-  height: string;
-}
-
-function createDefaultRemoveImageAreaDialogDraft(): RemoveImageAreaDialogDraft {
-  return {
-    x: "36",
-    y: "36",
-    width: "220",
-    height: "160",
-  };
-}
-
-interface RedactionDialogDraft {
-  regions: string;
-}
-
-function createDefaultRedactionDialogDraft(): RedactionDialogDraft {
-  return {
-    regions: "36,36,220,24,REDACTED",
-  };
-}
-
-interface ExportEncryptedCopyDialogDraft {
-  outputPath: string;
-  passphrase: string;
-  confirmPassphrase: string;
-}
-
-function createDefaultExportEncryptedCopyDialogDraft(
-  filePath: string | null,
-): ExportEncryptedCopyDialogDraft {
-  return {
-    outputPath: filePath ? filePath.replace(/\.pdf$/i, ".pdfluent.enc") : "",
-    passphrase: "",
-    confirmPassphrase: "",
-  };
-}
-
-interface ImportEncryptedCopyDialogDraft {
-  encryptedPath: string;
-  outputPath: string;
-  passphrase: string;
-}
-
-function createDefaultImportEncryptedCopyDialogDraft(): ImportEncryptedCopyDialogDraft {
-  return {
-    encryptedPath: "",
-    outputPath: "",
-    passphrase: "",
-  };
-}
-
-type ExportImageFormat = "png" | "jpg";
-
-interface ExportImagesDialogDraft {
-  format: ExportImageFormat;
-  scale: string;
-  jpegQuality: string;
-  outputPath: string;
-}
-
-function createDefaultExportImagesDialogDraft(
-  filePath: string | null,
-): ExportImagesDialogDraft {
-  return {
-    format: "png",
-    scale: "2",
-    jpegQuality: "0.9",
-    outputPath: filePath ? replaceFileExtension(filePath, ".png") : "",
-  };
-}
-
-function getViewStateKey(filePath: string): string {
-  return `pdfluent:view-state:${encodeURIComponent(filePath)}`;
-}
-
-function isViewMode(value: unknown): value is ViewMode {
-  return value === "single" || value === "continuous";
-}
-
-function clampSidebarWidth(value: number): number {
-  if (!Number.isFinite(value)) return DEFAULT_SIDEBAR_WIDTH;
-  return Math.max(MIN_SIDEBAR_WIDTH, Math.min(value, MAX_SIDEBAR_WIDTH));
-}
-
-interface FitWidthScaleInput {
-  pageWidthPt: number;
-  viewportWidthPx: number;
-  sidebarVisible: boolean;
-  sidebarWidthPx: number;
-  formPanelVisible: boolean;
-  hasFormPanel: boolean;
-  commentsPanelVisible: boolean;
-  hasCommentsPanel: boolean;
-  adminPanelVisible: boolean;
-}
-
-export function calculateFitToWidthScale(input: FitWidthScaleInput): number {
-  if (!Number.isFinite(input.pageWidthPt) || input.pageWidthPt <= 0) {
-    return 1;
-  }
-
-  const sidebarWidth = input.sidebarVisible ? Math.max(0, input.sidebarWidthPx) : 0;
-  const formPanelWidth =
-    input.formPanelVisible && input.hasFormPanel ? FORM_PANEL_WIDTH_PX : 0;
-  const commentsPanelWidth =
-    input.commentsPanelVisible && input.hasCommentsPanel ? COMMENTS_PANEL_WIDTH_PX : 0;
-  const adminPanelWidth = input.adminPanelVisible ? ADMIN_PANEL_WIDTH_PX : 0;
-  const reservedWidth =
-    sidebarWidth +
-    formPanelWidth +
-    commentsPanelWidth +
-    adminPanelWidth +
-    FIT_WIDTH_VIEWER_GUTTER_PX;
-  const availableViewerWidth = Math.max(240, input.viewportWidthPx - reservedWidth);
-  const nextScale = availableViewerWidth / input.pageWidthPt;
-
-  if (!Number.isFinite(nextScale) || nextScale <= 0) {
-    return 1;
-  }
-
-  return Math.max(MIN_SCALE, Math.min(nextScale, MAX_SCALE));
-}
-
-function readSidebarWidth(): number {
-  try {
-    const raw = localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
-    if (!raw) return DEFAULT_SIDEBAR_WIDTH;
-
-    const parsed = Number.parseInt(raw, 10);
-    return clampSidebarWidth(parsed);
-  } catch {
-    return DEFAULT_SIDEBAR_WIDTH;
-  }
 }
 
 function readSidebarVisible(): boolean {
@@ -555,225 +360,6 @@ function detectPlatformTheme(): PlatformTheme {
   return "other";
 }
 
-interface ShortcutKeyEvent {
-  key: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-}
-
-export function isPrimaryModifierPressed(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-): boolean {
-  return platformTheme === "mac" ? event.metaKey : event.ctrlKey;
-}
-
-export function matchesPrimaryShortcut(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-  key: string,
-  options: { shift?: boolean; alt?: boolean } = {},
-): boolean {
-  const normalizedKey = event.key.toLowerCase();
-  const normalizedTarget = key.toLowerCase();
-  if (!isPrimaryModifierPressed(platformTheme, event)) {
-    return false;
-  }
-  const requireShift = options.shift ?? false;
-  const requireAlt = options.alt ?? false;
-  if (event.shiftKey !== requireShift) {
-    return false;
-  }
-  if (event.altKey !== requireAlt) {
-    return false;
-  }
-  return normalizedKey === normalizedTarget;
-}
-
-export function matchesUndoShortcut(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-): boolean {
-  return matchesPrimaryShortcut(platformTheme, event, "z");
-}
-
-export function matchesRedoShortcut(
-  platformTheme: PlatformTheme,
-  event: ShortcutKeyEvent,
-): boolean {
-  if (platformTheme === "mac") {
-    return matchesPrimaryShortcut(platformTheme, event, "z", { shift: true });
-  }
-  return (
-    matchesPrimaryShortcut(platformTheme, event, "y") ||
-    matchesPrimaryShortcut(platformTheme, event, "z", { shift: true })
-  );
-}
-
-function readViewState(filePath: string): PersistedViewState | null {
-  try {
-    const raw = localStorage.getItem(getViewStateKey(filePath));
-    if (!raw) return null;
-
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-
-    const candidate = parsed as Record<string, unknown>;
-    const currentPage = candidate.currentPage;
-    const scale = candidate.scale;
-    const viewMode = candidate.viewMode;
-
-    if (
-      typeof currentPage !== "number" ||
-      !Number.isFinite(currentPage) ||
-      typeof scale !== "number" ||
-      !Number.isFinite(scale) ||
-      !isViewMode(viewMode)
-    ) {
-      return null;
-    }
-
-    return {
-      currentPage,
-      scale,
-      viewMode,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function persistViewState(filePath: string, state: PersistedViewState): void {
-  localStorage.setItem(getViewStateKey(filePath), JSON.stringify(state));
-}
-
-function base64ToBytes(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
-}
-
-function bytesToDataUrl(bytes: Uint8Array, mimeType: string): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    const chunk = bytes.subarray(offset, offset + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-
-  return `data:${mimeType};base64,${btoa(binary)}`;
-}
-
-function parseNumberInput(value: string | null, fallback: number): number {
-  if (value === null) return fallback;
-  const parsed = Number.parseFloat(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return parsed;
-}
-
-function parseBooleanInput(value: string | null, fallback: boolean): boolean {
-  if (value === null) return fallback;
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "1" || normalized === "true" || normalized === "yes") {
-    return true;
-  }
-  if (normalized === "0" || normalized === "false" || normalized === "no") {
-    return false;
-  }
-  return fallback;
-}
-
-function parseLayerOrderInput(
-  value: string | null,
-  fallback: "front" | "back" = "front",
-): "front" | "back" {
-  if (value === null) return fallback;
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "front") return "front";
-  if (normalized === "back") return "back";
-  return fallback;
-}
-
-function cloneBytes(value: Uint8Array): Uint8Array {
-  return Uint8Array.from(value);
-}
-
-function parseRedactionRegions(input: string): RedactionRegion[] {
-  return input
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0)
-    .map((part) => {
-      const [xRaw, yRaw, widthRaw, heightRaw, labelRaw] = part.split(",");
-      const x = Number.parseFloat(xRaw ?? "");
-      const y = Number.parseFloat(yRaw ?? "");
-      const width = Number.parseFloat(widthRaw ?? "");
-      const height = Number.parseFloat(heightRaw ?? "");
-
-      if (
-        !Number.isFinite(x) ||
-        !Number.isFinite(y) ||
-        !Number.isFinite(width) ||
-        !Number.isFinite(height) ||
-        width <= 0 ||
-        height <= 0
-      ) {
-        throw new Error(
-          "Invalid redaction format. Use x,y,width,height or x,y,width,height,label",
-        );
-      }
-
-      return {
-        x,
-        y,
-        width,
-        height,
-        label: labelRaw?.trim() || undefined,
-      };
-    });
-}
-
-function parseRectInput(input: string, fallbackLabel = "rectangle"): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  const [xRaw, yRaw, widthRaw, heightRaw] = input
-    .split(",")
-    .map((part) => part.trim());
-  const x = Number.parseFloat(xRaw ?? "");
-  const y = Number.parseFloat(yRaw ?? "");
-  const width = Number.parseFloat(widthRaw ?? "");
-  const height = Number.parseFloat(heightRaw ?? "");
-
-  if (
-    !Number.isFinite(x) ||
-    !Number.isFinite(y) ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height) ||
-    width <= 0 ||
-    height <= 0
-  ) {
-    throw new Error(
-      `Invalid ${fallbackLabel} format. Use x,y,width,height with positive size.`,
-    );
-  }
-
-  return {
-    x,
-    y,
-    width,
-    height,
-  };
-}
-
 function parseSplitRangesInput(input: string, totalPages: number): PageRange[] {
   const ranges = input
     .split(",")
@@ -815,67 +401,6 @@ function parseSplitRangesInput(input: string, totalPages: number): PageRange[] {
   }
 
   return ranges;
-}
-
-async function convertPngToJpeg(
-  pngBytes: Uint8Array,
-  quality: number,
-): Promise<Uint8Array> {
-  const image = new Image();
-  image.src = bytesToDataUrl(pngBytes, "image/png");
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = () => reject(new Error("Unable to decode PNG for JPEG export."));
-  });
-
-  const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Canvas 2D context unavailable for JPEG conversion.");
-  }
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0);
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (value) => {
-        if (value) {
-          resolve(value);
-        } else {
-          reject(new Error("Unable to encode JPEG output."));
-        }
-      },
-      "image/jpeg",
-      quality,
-    );
-  });
-
-  return new Uint8Array(await blob.arrayBuffer());
-}
-
-function replaceFileExtension(path: string, extensionWithDot: string): string {
-  return path.replace(/\.[^./]+$/i, extensionWithDot);
-}
-
-function createSafeWritePaths(path: string): { backupPath: string; tempPath: string } {
-  const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return {
-    backupPath: `${path}.pdfluent-backup`,
-    tempPath: `${path}.pdfluent-temp-${nonce}`,
-  };
-}
-
-function createRecoverySnapshotPath(path: string): string {
-  return `${path}.pdfluent-recovery`;
-}
-
-async function removeIfExists(path: string): Promise<void> {
-  if (await exists(path)) {
-    await remove(path);
-  }
 }
 
 async function writeDocumentSafely(
