@@ -80,9 +80,13 @@ describe('FormOverlay — field-type coverage', () => {
 // ---------------------------------------------------------------------------
 
 describe('FormOverlay — coordinate transform & pointer model', () => {
-  it('applies the PDF y-up → DOM y-down flip via pageHeightPt - y1', () => {
-    expect(overlaySource).toContain('pageHeightPt - y1');
-    expect(overlaySource).toContain('* zoom');
+  it('applies the PDF y-up → DOM y-down flip through the page space (S14)', () => {
+    // The flip, the CropBox origin and /Rotate live in pageSpace.ts, which
+    // src/viewer/geometry/__tests__/pageSpace.test.ts checks case by case.
+    expect(overlaySource).toContain('pdfRectToView(rect, space, zoom)');
+    expect(overlaySource).toContain('uprightPageSpace(0, pageHeightPt)');
+    const pageSpaceSource = readFileSync(new URL('../src/viewer/geometry/pageSpace.ts', import.meta.url), 'utf8');
+    expect(pageSpaceSource).toContain('default: return [u, h - v];');
   });
 
   it('is pointer-transparent except on the inputs (clicks fall through)', () => {

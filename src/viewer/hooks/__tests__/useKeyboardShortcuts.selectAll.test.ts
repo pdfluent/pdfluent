@@ -18,6 +18,11 @@ vi.mock('react', async (orig) => reactForHooks(await orig()));
 vi.mock('../../state/printFlow', () => ({ printDocument: vi.fn(async () => undefined) }));
 
 import { useKeyboardShortcuts } from '../useKeyboardShortcuts';
+import {
+  endWholeDocumentSelection,
+  isWholeDocumentSelected,
+  subscribeWholeDocumentSelection,
+} from '../../text/wholeDocumentSelection';
 
 function useMountedShortcuts(copyDocumentText: () => Promise<void>) {
   const noop = () => undefined;
@@ -56,7 +61,10 @@ function useMountedShortcuts(copyDocumentText: () => Promise<void>) {
 
 describe('#4295 Select All covers every page, not only the current one', () => {
   let win: FakeWindow;
-  beforeEach(() => { win = installFakeWindow(); });
+  beforeEach(() => {
+    win = installFakeWindow();
+    endWholeDocumentSelection();
+  });
 
   it('Cmd+A then Cmd+C copies the whole document through the engine', () => {
     const copy = vi.fn(async () => undefined);
@@ -92,5 +100,41 @@ describe('#4295 Select All covers every page, not only the current one', () => {
     useMountedShortcuts(copy);
     win.fire('keydown', keyEvent({ key: 'c', metaKey: true }));
     expect(copy).not.toHaveBeenCalled();
+  });
+});
+
+// S10: the whole-document state is what every text layer draws from, so it
+// has to be set by Select All and ended exactly when the copy path ends it.
+describe('S10 Select All sets the state the text layers draw', () => {
+  let win: FakeWindow;
+  beforeEach(() => {
+    win = installFakeWindow();
+    endWholeDocumentSelection();
+  });
+
+  it('Cmd+A sets it and tells the subscribers; Cmd+C keeps it', () => {
+    useMountedShortcuts(vi.fn(async () => undefined));
+    const seen: boolean[] = [];
+    const off = subscribeWholeDocumentSelection(() => seen.push(isWholeDocumentSelected()));
+    win.fire('keydown', keyEvent({ key: 'a', metaKey: true }));
+    expect(isWholeDocumentSelected()).toBe(true);
+    win.fire('keydown', keyEvent({ key: 'c', metaKey: true }));
+    expect(isWholeDocumentSelected()).toBe(true);
+    off();
+    expect(seen).toEqual([true]);
+  });
+
+  it('a click ends it', () => {
+    useMountedShortcuts(vi.fn(async () => undefined));
+    win.fire('keydown', keyEvent({ key: 'a', ctrlKey: true }));
+    win.fire('mousedown', {});
+    expect(isWholeDocumentSelected()).toBe(false);
+  });
+
+  it('another key (a Tab into a field) ends it', () => {
+    useMountedShortcuts(vi.fn(async () => undefined));
+    win.fire('keydown', keyEvent({ key: 'a', ctrlKey: true }));
+    win.fire('keydown', keyEvent({ key: 'Tab' }));
+    expect(isWholeDocumentSelected()).toBe(false);
   });
 });

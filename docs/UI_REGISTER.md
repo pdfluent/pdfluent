@@ -253,7 +253,7 @@ descriptions this register replaces were written from them.
 | `src/viewer/components/ModeToolbar.tsx` | ModeToolbar | 500 |
 | `src/viewer/components/TopBar.tsx` | TopBar | 441 |
 | `src/viewer/components/SignaturePanel.tsx` | SignaturePanel | 283 |
-| `src/viewer/components/ObjectSelectionOverlay.tsx` | ObjectSelectionOverlay | 249 |
+| `src/viewer/components/ObjectSelectionOverlay.tsx` | ObjectSelectionOverlay | 258 |
 | `src/viewer/components/WelcomeScreen.tsx` | WelcomeScreen | 229 |
 | `src/viewer/components/BusyStateOverlay.tsx` | BusyStateOverlay | 148 |
 | `src/viewer/components/EmptyStates.tsx` | EmptyStateNoDocument, EmptyStateNoAnnotations, EmptyStateNoIssues, EmptyStateNoResults | 146 |

@@ -91,7 +91,10 @@ describe('TauriQueryEngine — extractPageTextSpans', () => {
     const fnStart = tauriQuerySource.indexOf('async extractPageTextSpans(');
     const fnEnd = tauriQuerySource.indexOf('\n  }', fnStart) + 4;
     const fnBody = tauriQuerySource.slice(fnStart, fnEnd);
-    expect(fnBody).toContain('rect: { x: s.x, y: s.y, width: s.width, height: s.height }');
+    // The box the run covers, turned the way it reads (S15; pinned in
+    // src/viewer/geometry/__tests__/pageSpace.test.ts).
+    expect(fnBody).toContain('const turn = runTurnOf(s.transform);');
+    expect(fnBody).toContain('rect: runBox(s.x, s.y, s.width, s.height, turn)');
     expect(fnBody).toContain('fontSize: s.font_size');
     expect(fnBody).toContain('text: s.text');
   });
@@ -212,9 +215,10 @@ describe('TextSpan coordinate contract', () => {
       new URL('../src/viewer/components/TextLayer.tsx', import.meta.url),
       'utf8'
     );
-    // y origin flip: PDF y-up → DOM y-down
-    expect(textLayerSource).toContain('pageHeightPt - span.rect.y - span.rect.height');
-    expect(textLayerSource).toContain('* zoom');
+    // y origin flip: PDF y-up → DOM y-down, in runPlacement (S15)
+    expect(textLayerSource).toContain('runPlacement(span.rect, span.turn ?? 0, pageHeightPt, zoom)');
+    const pageSpaceSource = readFileSync(new URL('../src/viewer/geometry/pageSpace.ts', import.meta.url), 'utf8');
+    expect(pageSpaceSource).toContain('const top = pageHeightPt - (rect.y + rect.height);');
   });
 
   it('AnnotationOverlay uses same coordinate transform for consistency', () => {
@@ -222,6 +226,7 @@ describe('TextSpan coordinate contract', () => {
       new URL('../src/viewer/components/AnnotationOverlay.tsx', import.meta.url),
       'utf8'
     );
-    expect(overlaySource).toContain('pageHeightPt - h.y - h.height');
+    // Search hits are span rects: the same text-space mapping (S15).
+    expect(overlaySource).toContain('pdfXywhToView(r, uprightPageSpace(pageWidthPt, pageHeightPt), zoom)');
   });
 });

@@ -6,11 +6,12 @@
 // See https://pdfluent.com/license for terms.
 
 import type { PdfDocument, Page } from '../../../core/document';
+import { pageGeometryOf, type TauriPageGeometry } from './pageGeometry';
 import type { EngineResult, AsyncEngineResult } from '../../../core/engine/types';
 import type { TransformEngine } from '../../../core/engine/TransformEngine';
 
 // Backend response types (snake_case from serde)
-type TauriReorderPageInfo = { index: number; width_pt: number; height_pt: number };
+type TauriReorderPageInfo = TauriPageGeometry & { index: number };
 type TauriReorderDocInfo = { page_count: number; pages: TauriReorderPageInfo[] };
 type TauriDocumentInfo = {
   page_count: number;
@@ -130,8 +131,7 @@ export class TauriTransformEngine implements TransformEngine {
       const info = await invoke<TauriDocumentInfo>('flatten_xfa');
       const pages: Page[] = info.pages.map(p => ({
         index: p.index,
-        size: { width: p.width_pt, height: p.height_pt },
-        rotation: 0 as const,
+        ...pageGeometryOf(p),
         contentHash: '',
         isRendered: false,
         metadata: {
@@ -203,8 +203,7 @@ export class TauriTransformEngine implements TransformEngine {
       const info = await invoke<TauriReorderDocInfo>('reorder_pages', { newOrder });
       const pages: Page[] = info.pages.map(p => ({
         index: p.index,
-        size: { width: p.width_pt, height: p.height_pt },
-        rotation: 0 as const,
+        ...pageGeometryOf(p),
         contentHash: '',
         isRendered: false,
         metadata: {

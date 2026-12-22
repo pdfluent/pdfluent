@@ -2666,6 +2666,12 @@
   user-select: text;
 }
 
+/* After Select All every span carries the selection fill itself (S10); the
+   browser's own selection over the same spans would double it. */
+.pdf-text-layer[data-all-selected] ::selection {
+  background: transparent;
+}
+
 /* ── Right-to-left ──────────────────────────────────────────────────────────
    <html dir> follows the UI language (src/i18n/direction.ts). Flex and grid
    order, text alignment and the logical properties above mirror on their own;

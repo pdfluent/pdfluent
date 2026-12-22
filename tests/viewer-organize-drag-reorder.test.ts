@@ -189,8 +189,10 @@ describe('TauriTransformEngine — reorderPages Tauri wiring', () => {
     const fnBody = transformSource.slice(reorderStart, reorderEnd);
     expect(fnBody).toContain('pages: Page[]');
     expect(fnBody).toContain('info.pages.map');
-    expect(fnBody).toContain('width_pt');
-    expect(fnBody).toContain('height_pt');
+    // Size, rotation and visible box come through one mapper (S14).
+    expect(fnBody).toContain('...pageGeometryOf(p)');
+    const mapperSource = readFileSync(new URL('../src/platform/engine/tauri/pageGeometry.ts', import.meta.url), 'utf8');
+    expect(mapperSource).toContain('size: { width: p.width_pt, height: p.height_pt }');
   });
 
   it('returns success with updated document preserving existing props', () => {

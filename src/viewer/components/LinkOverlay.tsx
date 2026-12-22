@@ -6,6 +6,7 @@
 // See https://pdfluent.com/license for terms.
 
 import type { LinkAnnotationDto } from '../../lib/tauri-api';
+import { pdfRectToView, uprightPageSpace, type PageSpace } from '../geometry/pageSpace';
 
 /**
  * Clickable layer for `/Link` annotations carrying a URI action. The container
@@ -18,6 +19,8 @@ interface LinkOverlayProps {
   links: LinkAnnotationDto[];
   pageIndex: number;
   pageHeightPt: number;
+  /** The page's visible box and rotation (S14); upright at the origin without it. */
+  pageSpace?: PageSpace;
   zoom: number;
   /** When true, draw a faint affordance so links are discoverable. */
   highlight: boolean;
@@ -28,10 +31,12 @@ export function LinkOverlay({
   links,
   pageIndex,
   pageHeightPt,
+  pageSpace,
   zoom,
   highlight,
   onActivate,
 }: LinkOverlayProps) {
+  const space = pageSpace ?? uprightPageSpace(0, pageHeightPt);
   const onPage = links.filter(l => l.pageIndex === pageIndex);
   if (onPage.length === 0) return null;
 
@@ -41,10 +46,7 @@ export function LinkOverlay({
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 22 }}
     >
       {onPage.map((link, i) => {
-        const x0 = Math.min(link.rect[0], link.rect[2]);
-        const y0 = Math.min(link.rect[1], link.rect[3]);
-        const x1 = Math.max(link.rect[0], link.rect[2]);
-        const y1 = Math.max(link.rect[1], link.rect[3]);
+        const box = pdfRectToView(link.rect, space, zoom);
         return (
           <button
             key={`${link.uri}#${i}`}
@@ -54,10 +56,10 @@ export function LinkOverlay({
             onClick={() => onActivate(link.uri)}
             style={{
               position: 'absolute',
-              left: x0 * zoom,
-              top: (pageHeightPt - y1) * zoom,
-              width: (x1 - x0) * zoom,
-              height: (y1 - y0) * zoom,
+              left: box.left,
+              top: box.top,
+              width: box.width,
+              height: box.height,
               padding: 0,
               margin: 0,
               border: 'none',

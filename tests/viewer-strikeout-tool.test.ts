@@ -84,7 +84,9 @@ describe('AnnotationOverlay — strikeout type renders as line through middle', 
     const strikeStart = annotOverlaySource.indexOf("t === 'strikeout'");
     const nextType = annotOverlaySource.indexOf("if (t === 'square'", strikeStart);
     const block = annotOverlaySource.slice(strikeStart, nextType);
-    expect(block).toContain('domH / 2');
+    // The middle of the rect in user space, through the page space (S15).
+    expect(block).toContain('mark.rect.y + mark.rect.height / 2');
+    expect(block).toContain('at(mark.rect.x, midY)');
   });
 
   it('uses mark.color for stroke on strikeout', () => {

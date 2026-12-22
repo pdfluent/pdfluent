@@ -92,7 +92,10 @@ describe('AnnotationOverlay — underline type renders as line at bottom', () =>
     const underlineStart = annotOverlaySource.indexOf("t === 'underline'");
     const blockEnd = annotOverlaySource.indexOf("if (t === 'strikeout')", underlineStart);
     const block = annotOverlaySource.slice(underlineStart, blockEnd);
-    expect(block).toContain('domY + domH');
+    // The bottom edge in user space, through the page space (S15): on a
+    // turned page it is not the bottom on screen.
+    expect(block).toContain('at(mark.rect.x, mark.rect.y)');
+    expect(block).toContain('at(mark.rect.x + mark.rect.width, mark.rect.y)');
   });
 
   it('uses mark.color for stroke on underline', () => {

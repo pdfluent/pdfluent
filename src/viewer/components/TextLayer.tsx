@@ -5,9 +5,11 @@
 // of its components (including the embedded PDF engine), requires a licence.
 // See https://pdfluent.com/license for terms.
 
-import { useRef, useState, useLayoutEffect, memo } from 'react';
+import { useRef, useState, useLayoutEffect, useEffect, memo } from 'react';
 import type { TextSpan } from '../../core/document';
 import { getEditorFontFamily, toEditorTextSpan } from '../text/editorTextSpan';
+import { runPlacement, turnedStyle, type PdfXywh } from '../geometry/pageSpace';
+import { isWholeDocumentSelected, useWholeDocumentSelected } from '../text/wholeDocumentSelection';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -28,7 +30,8 @@ interface TextLayerProps {
   pageHeightPt: number;
   zoom: number;
   /** Called when the user releases the mouse with a non-empty text selection.
-   *  Rects are in PDF coordinate space (y increases from bottom). */
+   *  Rects are in text space (the spans' space: the rendered page, y up from
+   *  its bottom); PageCanvas moves them to user space (S15). */
   onTextSelection?: (rects: Array<{ x: number; y: number; width: number; height: number }>) => void;
   /** Called when text is selected without an active annotation tool — shows floating toolbar. */
   onSelectionPopup?: (info: SelectionPopupInfo) => void;
@@ -69,6 +72,33 @@ function rectsOverlap(
   );
 }
 
+/**
+ * The rectangles of a selection on the rendered page (client pixels, as
+ * `Range.getClientRects` gives them) in text space: points from the rendered
+ * page's bottom-left corner, y up, the space the spans are in
+ * (src/viewer/geometry/pageSpace.ts). `origin` is the page's top-left corner
+ * in client pixels and `pageHeightPt` the rendered page's height.
+ */
+export function clientRectsToPdf(
+  rects: ReadonlyArray<{ left: number; top: number; width: number; height: number }>,
+  origin: { left: number; top: number },
+  pageHeightPt: number,
+  zoom: number,
+): PdfXywh[] {
+  return rects
+    .filter(r => r.width > 1 && r.height > 1)
+    .map(r => {
+      const relX = r.left - origin.left;
+      const relY = r.top - origin.top;
+      const w = r.width / zoom;
+      const h = r.height / zoom;
+      const x = relX / zoom;
+      // PDF Y: bottom of the rect in PDF space (Y increases upward from page bottom)
+      const y = pageHeightPt - (relY / zoom) - h;
+      return { x, y, width: w, height: h };
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Span Item Component (Supports scaleX scaling)
 // ---------------------------------------------------------------------------
@@ -81,6 +111,8 @@ interface TextSpanItemProps {
   fontFamily: string;
   idx: number;
   isTtsActive: boolean;
+  /** Drawn as selected: the whole document is selected (Cmd/Ctrl+A, S10). */
+  isSelected: boolean;
 }
 
 const TextSpanItem = memo(function TextSpanItem({
@@ -91,14 +123,17 @@ const TextSpanItem = memo(function TextSpanItem({
   fontFamily,
   idx,
   isTtsActive,
+  isSelected,
 }: TextSpanItemProps) {
   const elementRef = useRef<HTMLSpanElement>(null);
   const [scaleX, setScaleX] = useState(1);
 
-  const domX = span.rect.x * zoom;
-  const domY = (pageHeightPt - span.rect.y - span.rect.height) * zoom;
-  const domWidth = span.rect.width * zoom;
-  const domHeight = span.rect.height * zoom;
+  // Laid out reading left to right at the run's own top-left corner and
+  // turned about that corner the way the run reads, so on a turned page it
+  // lies on the rendered glyphs (S15). Unturned: top = (pageHeightPt - y - h) * zoom.
+  const placement = runPlacement(span.rect, span.turn ?? 0, pageHeightPt, zoom);
+  const domWidth = placement.width;
+  const domHeight = placement.height;
 
   useLayoutEffect(() => {
     const el = elementRef.current;
@@ -122,8 +157,7 @@ const TextSpanItem = memo(function TextSpanItem({
       data-span-index={idx}
       style={{
         position: 'absolute',
-        left: domX,
-        top: domY,
+        ...turnedStyle(placement, scaleX !== 1 ? `scaleX(${scaleX})` : undefined),
         width: 'max-content',
         height: domHeight,
         fontSize: span.fontSize * zoom,
@@ -134,10 +168,8 @@ const TextSpanItem = memo(function TextSpanItem({
         cursor: 'text',
         pointerEvents: 'auto',
         visibility: isHidden ? 'hidden' : 'visible',
-        backgroundColor: isTtsActive ? 'rgba(255, 215, 0, 0.45)' : undefined,
+        backgroundColor: isTtsActive ? 'rgba(255, 215, 0, 0.45)' : isSelected ? 'var(--selection-fill)' : undefined,
         borderRadius: isTtsActive ? '2px' : undefined,
-        transformOrigin: 'left top',
-        transform: scaleX !== 1 ? `scaleX(${scaleX})` : undefined,
         display: 'inline-block',
       }}
     >
@@ -163,29 +195,44 @@ export const TextLayer = memo(function TextLayer({
   pageIndex,
 }: TextLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Cmd/Ctrl+A selects the whole document: every text layer draws its spans
+  // as selected while that holds, also one that mounts after it (S10).
+  const allSelected = useWholeDocumentSelected();
+
+  /** The floating toolbar's data for the live selection, measured on this page. */
+  function popupFor(sel: Selection): SelectionPopupInfo | null {
+    if (sel.isCollapsed || sel.rangeCount === 0) return null;
+    const range = sel.getRangeAt(0);
+    const domRects = Array.from(range.getClientRects());
+    const container = containerRef.current;
+    if (domRects.length === 0 || !container) return null;
+    const containerBounds = container.getBoundingClientRect();
+    const pdfRects = clientRectsToPdf(domRects, containerBounds, pageHeightPt, zoom);
+    if (pdfRects.length === 0) return null;
+    // Compute anchor position relative to the container (DOM px)
+    const firstRect = domRects[0]!;
+    const lastRect = domRects[domRects.length - 1]!;
+    const anchorTop = Math.min(firstRect.top, lastRect.top) - containerBounds.top;
+    const anchorBottom = Math.max(firstRect.bottom, lastRect.bottom) - containerBounds.top;
+    const anchorLeft = Math.min(...domRects.map(r => r.left)) - containerBounds.left;
+    const anchorRight = Math.max(...domRects.map(r => r.right)) - containerBounds.left;
+    return {
+      text: sel.toString(),
+      pdfRects,
+      anchorTop,
+      anchorBottom,
+      anchorLeft,
+      anchorWidth: anchorRight - anchorLeft,
+    };
+  }
 
   function handleMouseUp() {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
-    const range = sel.getRangeAt(0);
-    const domRects = Array.from(range.getClientRects());
-    if (domRects.length === 0) return;
-    const container = containerRef.current;
-    if (!container) return;
-    const containerBounds = container.getBoundingClientRect();
-    const pdfRects = domRects
-      .filter(r => r.width > 1 && r.height > 1)
-      .map(r => {
-        const relX = r.left - containerBounds.left;
-        const relY = r.top - containerBounds.top;
-        const w = r.width / zoom;
-        const h = r.height / zoom;
-        const x = relX / zoom;
-        // PDF Y: bottom of the rect in PDF space (Y increases upward from page bottom)
-        const y = pageHeightPt - (relY / zoom) - h;
-        return { x, y, width: w, height: h };
-      });
-    if (pdfRects.length === 0) return;
+    const info = popupFor(sel);
+    if (!info) return;
+
+    const pdfRects = info.pdfRects;
 
     // Active annotation tool: create markup immediately and clear selection
     if (onTextSelection) {
@@ -195,31 +242,53 @@ export const TextLayer = memo(function TextLayer({
     }
 
     // No active tool: show floating selection toolbar (don't clear selection)
-    if (onSelectionPopup) {
-      const selectedText = sel.toString();
-      // Compute anchor position relative to the container (DOM px)
-      const firstRect = domRects[0]!;
-      const lastRect = domRects[domRects.length - 1]!;
-      const anchorTop = Math.min(firstRect.top, lastRect.top) - containerBounds.top;
-      const anchorBottom = Math.max(firstRect.bottom, lastRect.bottom) - containerBounds.top;
-      const anchorLeft = Math.min(...domRects.map(r => r.left)) - containerBounds.left;
-      const anchorRight = Math.max(...domRects.map(r => r.right)) - containerBounds.left;
-      onSelectionPopup({
-        text: selectedText,
-        pdfRects,
-        anchorTop,
-        anchorBottom,
-        anchorLeft,
-        anchorWidth: anchorRight - anchorLeft,
-      });
-    }
+    onSelectionPopup?.(info);
   }
+
+  // A selection that ends on this page without a mouse-up here still gets
+  // its toolbar (S10): one put back after the page's text layer remounted
+  // (useDocumentTextSelection, issue 4296), so a selection on a page that is no
+  // longer current keeps its toolbar, and one made with the keyboard. Not
+  // for Select All, which means the whole document, not these spans.
+  const popupForRef = useRef(popupFor);
+  const onSelectionPopupRef = useRef(onSelectionPopup);
+  useEffect(() => {
+    popupForRef.current = popupFor;
+    onSelectionPopupRef.current = onSelectionPopup;
+  });
+  const hasSpans = textSpans.length > 0;
+  const offersPopup = onSelectionPopup !== undefined;
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !hasSpans || !offersPopup) return;
+    const doc = container.ownerDocument;
+    let pointerDown = false;
+    const show = () => {
+      if (pointerDown || isWholeDocumentSelected()) return;
+      const sel = doc.getSelection();
+      if (!sel || sel.isCollapsed || !sel.focusNode || !container.contains(sel.focusNode)) return;
+      const info = popupForRef.current(sel);
+      if (info) onSelectionPopupRef.current?.(info);
+    };
+    const onDown = () => { pointerDown = true; };
+    const onUp = () => { pointerDown = false; };
+    doc.addEventListener('mousedown', onDown, true);
+    doc.addEventListener('mouseup', onUp, true);
+    doc.addEventListener('selectionchange', show);
+    show();
+    return () => {
+      doc.removeEventListener('mousedown', onDown, true);
+      doc.removeEventListener('mouseup', onUp, true);
+      doc.removeEventListener('selectionchange', show);
+    };
+  }, [hasSpans, offersPopup]);
 
   return (
     <div
       ref={containerRef}
       data-testid="text-layer"
       data-text-page={pageIndex}
+      data-all-selected={allSelected ? 'true' : undefined}
       className="pdf-text-layer"
       style={{
         position: 'absolute',
@@ -249,6 +318,7 @@ export const TextLayer = memo(function TextLayer({
             fontFamily={fontFamily}
             idx={idx}
             isTtsActive={ttsHighlightSpanIndex === idx}
+            isSelected={allSelected}
           />
         );
       })}
