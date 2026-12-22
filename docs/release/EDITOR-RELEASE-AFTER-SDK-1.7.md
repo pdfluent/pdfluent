@@ -54,12 +54,7 @@ Classes:
 | #1706 eslint-disable ratchet (73 today: 69 exhaustive-deps, 2 no-explicit-any, 1 rules-of-hooks, 1 no-constant-condition) | later | **done** on `claude/cloud-editor-s8` (`68d734a`) | none | The count of 73 was verified in the tree; `npm run lint` now runs the ratchet first. Slice S4. |
 | #1711 / #1712 SDK pin and goldens | blocker | prepared: pinned to rolling with a TODO | `370bad0` | The pin has to become `v1.7.0`, and the goldens have to be rerun on the full private corpus. Slice S5 (OWNER/private runner). |
 | #1044 Linux packaging | later | slice done | none | The beta.6 platform scope says Linux is not release-gating. `latest.json` has no Linux entry. Slice S6, done on `claude/cloud-editor-s6`. |
-| #1023 quality suite | should-fix | open | none | Open/render and Office export are not measured (`docs/QUALITY_ROUNDS.md`, #451). Slice S7. |
-
-| #1044 Linux packaging | later | open | none | The beta.6 platform scope says Linux is not release-gating. `latest.json` has no Linux entry. Slice S6. |
 | #1023 quality suite | should-fix | measured, no floor blessed yet (branch `claude/cloud-editor-s7`) | see slice S7 | Release suite step S6 measures open/render and Office export (four axes each) and holds them to `quality/axes/*.tsv` through `ratchet.py`. Until the OWNER blesses a run on the private corpus, S6 is SKIPPED on every release run. Slice S7. |
-| Signing error names no cause | should-fix | open | none | SDK 1.7 now names an unsupported PKCS#12 MAC. The editor still says "Failed to load PKCS#12 certificate". Slice S8. |
-
 | Signing error names no cause | should-fix | **done** on `claude/cloud-editor-s8` (`9bd132f`) | none | The pinned engine (`78a52493`) already names an unsupported PKCS#12 MAC, so this did not wait for 1.7. The Sign panel now says wrong password, or the engine's reason. Slice S8. |
 | `engineVersion = '1.0.0'; // TODO: Get from SDK` (`src/core/capabilities/profiles.ts:210`) | should-fix | open | none | The About and capability data will claim the wrong SDK version after 1.7. Slice S11. |
 | `cargo fmt --check` fails on 69 files in `src-tauri` | later | open | none | There is no `rustfmt.toml` in the public tree. This was already the case at `main`. Slice S12. |
@@ -319,6 +314,44 @@ S6 says it did not measure. Run `scripts/quality/suite/axes/measure.sh` on the
 host and bless that run for `windows`. (3) Not in S6 yet: an SSIM comparison
 against `mutool draw`, `soffice` opening each export, and peak RSS as a floor.
 
+### Slices S9 and S11 on `claude/cloud-editor-s9` (2026-12-17)
+
+Cut from `claude/cloud-editor-s14` at `2948939`. S9 first, because both
+touch `src-tauri/src/lib.rs`.
+
+- `9551016` (S9) Edit > Copy and Edit > Select All are ordinary menu items
+  (`edit_copy`, `edit_select_all`, same accelerators) in place of
+  `PredefinedMenuItem::copy`/`select_all`. They reach the webview as
+  `menu-event`; `useKeyboardShortcuts` answers them as it answers the keys,
+  so Select All marks the whole-document selection and Copy after it calls
+  `copyDocumentText`. In a focused field or the inline editor they act on
+  the field. Cut and Paste stay predefined.
+- `dbc97a2` (S11) `build.rs` reads the `pdf-engine` version from
+  `Cargo.lock` into `PDF_ENGINE_VERSION`; the new `get_sdk_version` command
+  (`src-tauri/src/sdk_version.rs`, registered in `lib.rs`) returns it, and the
+  Tauri capability profile reports it (`unknown` until the backend answers,
+  in place of the old hard-coded `1.0.0`).
+
+Tests first: `src/viewer/hooks/__tests__/useKeyboardShortcuts.menuEdit.test.ts`
+drives the real hook with menu events (6 behaviour cases, all failing before
+the fix, plus one holding the menu ids in `lib.rs` and the hook together);
+`src/core/__tests__/engineVersion.test.ts` (3 cases, all failing before)
+checks that `engineVersion` comes from the backend and equals the
+`pdf-engine` version in `Cargo.lock`. A Rust unit test compares the command's
+answer with `Cargo.lock`.
+
+| Check | Result on `claude/cloud-editor-s9` |
+|---|---|
+| `npm run build`, `npm run typecheck`, `npm run lint` | pass |
+| `npx vitest run` | 8,880 pass, 92 fail (8,974 total): the same 92 failures as `claude/cloud-editor-s14` in this container (8,870 pass, 92 fail), no new failure |
+| `cargo clippy --all-targets -- -D warnings` | pass |
+| `cargo test --no-fail-fast` | lib 290 pass (including the new `sdk_version` test); 76 integration tests in 19 targets fail, every one on a missing private fixture (`tests/golden` is not in this checkout) |
+
+**OWNER**: S9 needs the manual macOS check in section 4 step 6. Also check
+Cmd+C and Edit > Copy inside a form field: with the custom item, copying in a
+field goes through `document.execCommand('copy')` with a clipboard fallback
+instead of the native `copy:` action.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
@@ -333,16 +366,11 @@ or more.
 | **S4** #1706 eslint-disable ratchet (**done** on `claude/cloud-editor-s8`, `68d734a`) | new `scripts/quality/eslint-disable-ratchet.mjs`, new `scripts/quality/eslint-disable.baseline.json`, new `tests/eslint-disable-ratchet.test.ts`, `package.json` (`lint` script) | The test fails when an `eslint-disable` is added to `src/` without lowering the baseline, and passes at 73 | S |
 | **S5** #1711/#1712 pin `v1.7.0` and rerun goldens (OWNER/private runner) | `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `.github/workflows/axes-nightly.yml`, `.github/workflows/ui-walk.yml`, private `src-tauri/tests/golden/{baseline.tsv,pdfa-baseline.tsv,MANIFEST.json}` | `grep -c 78a52493 src-tauri/Cargo.toml` returns 0. Full `cargo test` on the private corpus is green. `tests/sdk-pin-guard.test.ts` is green in the private tree. | M |
 | **S6** #1044 Linux packaging (**done** on `claude/cloud-editor-s6`, `23992d6`; OWNER: updater key for the Linux `.sig`, and whether Linux goes into `latest.json`) | `src-tauri/tauri.conf.json` (`bundle.linux` only), new `packaging/linux/**`, `docs/CI_DESKTOP_PLATFORMS.md` | `npm run tauri build -- --bundles deb,appimage` on Ubuntu 24.04 produces both, and the AppImage opens a PDF | M |
-| **S7** #1023 quality suite: measure open/render and Office export | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
-
-| **S6** #1044 Linux packaging | `src-tauri/tauri.conf.json` (`bundle.linux` only), new `packaging/linux/**`, `docs/CI_DESKTOP_PLATFORMS.md` | `npm run tauri build -- --bundles deb,appimage` on Ubuntu 24.04 produces both, and the AppImage opens a PDF | M |
 | **S7** #1023 quality suite: measure open/render and Office export (**done** on `claude/cloud-editor-s7`, `2c58c4e` and `652c700`; floor still to be blessed: OWNER) | `scripts/quality/suite/**`, `docs/QUALITY_ROUNDS.md`; also the step list in `scripts/quality/release_suite.sh`, new `tests/release-suite/axes.test.ts` and four probe files in `tests/fixtures/release-suite/good/probes/` | `bash scripts/quality/release_suite.sh` emits open/render and export axes with a baseline | L |
-| **S8** name the PKCS#12 failure in the Sign panel | `src-tauri/src/pdf_engine.rs` (the `sign` path only), `src/i18n/**` sign strings, the Sign panel component | A new Rust test: a p12 with an unsupported MAC returns the engine's reason, not "Failed to load PKCS#12 certificate". A wrong password still says wrong password. | S |
-
 | **S8** name the PKCS#12 failure in the Sign panel (**done** on `claude/cloud-editor-s8`, `9bd132f`; new keys `editorV3.esign.signWrongPassword` and `signCertificateUnusable` in all 27 locales, helper `src/viewer/v3/signFailure.ts`) | `src-tauri/src/pdf_engine.rs` (the `sign` path only), `src/i18n/**` sign strings, the Sign panel component | A new Rust test: a p12 with an unsupported MAC returns the engine's reason, not "Failed to load PKCS#12 certificate". A wrong password still says wrong password. | S |
-| **S9** Select All and Copy from the native Edit menu (#4295 follow-up) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
+| **S9** Select All and Copy from the native Edit menu (#4295 follow-up) (**done** on `claude/cloud-editor-s9`, `9551016`; manual macOS check is an **OWNER** step, section 4 step 6) | `src-tauri/src/lib.rs` (menu at line 3625: a custom item that emits an event in place of `PredefinedMenuItem::select_all`/`copy`), `src/viewer/hooks/useKeyboardShortcuts.ts` (listen to that event) | A hook test: the menu event followed by copy calls `copyDocumentText`. A manual macOS check: Edit > Select All followed by Edit > Copy pastes every page. | S |
 | **S10** visual whole-document selection and a floating toolbar on any page (#4295/#4296 polish) (**done** on `claude/cloud-editor-s15`, `ec81121`) | `src/viewer/components/TextLayer.tsx`, new `src/viewer/text/wholeDocumentSelection.ts`, `src/viewer/hooks/useKeyboardShortcuts.ts` (the Select All flag moves to the new module, so this touches S9's file), `src/styles/viewer-v3.css`, the e2e harness | After Cmd+A, every mounted page shows the selection highlight. A selection on a non-current page keeps its copy toolbar. | M |
-| **S11** report the real SDK version | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
+| **S11** report the real SDK version (**done** on `claude/cloud-editor-s9`, `dbc97a2`) | `src/core/capabilities/profiles.ts`, a new tauri command in `src-tauri/src/sdk_version.rs` (register in `lib.rs`, so it conflicts with S9 on `lib.rs`; land S9 first) | A vitest case: the profile's `engineVersion` comes from the backend and equals the `pdf-engine` version in Cargo.lock | S |
 | **S12** rustfmt config and format pass | new `src-tauri/rustfmt.toml`, then `cargo fmt` over `src-tauri/**/*.rs` (touches everything, so run it last, after all other slices) | `cargo fmt --check` exits 0 and `cargo test` is unchanged | S |
 | **S14** #1046 rest: form fields and links on rotated or cropped pages (**done** on `claude/cloud-editor-s14`, `6da672d` and `08f8563`) | `src-tauri/src/pdf_engine.rs` (`PageInfo`), the page model and its Tauri mapping, new `src/viewer/geometry/pageSpace.ts`, `FormOverlay.tsx`, `LinkOverlay.tsx`, `ViewerApp.tsx` | Overlays sit on the widget on a page with `/Rotate` 90, 180 or 270 and on a page whose CropBox does not start at the origin | M |
 | **S15** the other overlays on rotated or cropped pages (**done** on `claude/cloud-editor-s15`, `639db31`) | `TextLayer.tsx`, `AnnotationOverlay.tsx`, `ObjectSelectionOverlay.tsx`, `PageCanvas.tsx` (pointer to user space), `FormOverlay.tsx` (turn the field text), `pageSpace.ts`, `TauriQueryEngine.ts` and `model.ts` (spans turned at ingest), `ViewerApp.tsx`; `textHoverHitTest.ts` needed no change, because the spans are in text space | The pageSpace table extended to text spans, a highlight and a click on a rotated and a cropped page; first check which space the engine's text spans are in | M |
@@ -384,6 +412,7 @@ decision that a cloud job does not have.
    - Organize, select pages, export the selection: the save dialog opens and the file is written (#1143).
    - Open a form in Edit or Review mode: no form bar; back in Read mode the bar and the fields are there (#1046).
    - Drag a selection from one page into the next without visiting the second page first: both pages' text is selected (#4296).
+   - S9: Edit > Select All then Edit > Copy on a 10-page PDF pastes all 10 pages; Cmd+C and Edit > Copy inside a form field still copy the field's selected text.
    - S14: open a form whose pages are rotated (90, 180, 270) or cropped; each field's input and each link sits on its widget, and the rotated pages are not stretched.
    - S15: on a rotated and on a cropped page, select text (the selection lies on the rendered text), highlight it from the toolbar (the highlight lands on that text), click an existing annotation, draw a rectangle; type in a form field on a rotated page (the text reads along the field).
    - S10: Cmd/Ctrl+A on a 10-page PDF, scroll to the end: every page shows the selection; a click clears it. Select text, scroll it out of the render window and back: the selection and its toolbar are both there.

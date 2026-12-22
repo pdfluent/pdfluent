@@ -12,6 +12,12 @@ import type { TextParagraphTarget } from '../text/textInteractionModel';
 import type { FormField } from '../../core/document';
 import { printDocument } from '../state/printFlow';
 import { historyActionForKeyEvent, isTypingTarget, modeForKeyEvent } from './keyTargets';
+import { isTauriRuntime } from '../../lib/tauri-detection';
+import { releaseListener } from '../../lib/releaseListener';
+
+/** Menu ids of the native Edit menu's Select All and Copy (src-tauri/src/lib.rs). */
+export const EDIT_SELECT_ALL_MENU_ID = 'edit_select_all';
+export const EDIT_COPY_MENU_ID = 'edit_copy';
 
 interface UseKeyboardShortcutsProps {
   pageCount: number;
@@ -431,6 +437,38 @@ export function useKeyboardShortcuts({
     return () => { window.removeEventListener('keydown', handleSelectAll); };
   }, [editingTextTargetId]);
 
+  // Edit > Select All and Edit > Copy in the native menu (S9). They are our own
+  // menu items, not PredefinedMenuItems, so they arrive as `menu-event` and do
+  // what the keys do; inside a field they act on the field.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    function onMenu(id: string): void {
+      if (id === EDIT_SELECT_ALL_MENU_ID) {
+        if (selectAllInFocusedField()) return;
+        if (editingTextTargetIdRef.current) return;
+        selectWholeDocument();
+      } else if (id === EDIT_COPY_MENU_ID) {
+        if (copyFromFocusedField()) return;
+        const copyAll = copyDocumentTextRef.current;
+        if (isWholeDocumentSelected() && copyAll) {
+          void copyAll();
+          return;
+        }
+        copyDomSelection();
+      }
+    }
+    void (async () => {
+      const { listen } = await import('@tauri-apps/api/event');
+      if (cancelled) return;
+      const stop = await listen<string>('menu-event', (event) => { onMenu(event.payload); });
+      if (cancelled) releaseListener(stop);
+      else unlisten = stop;
+    })();
+    return () => { cancelled = true; releaseListener(unlisten); };
+  }, []);
+
   // Backspace / Delete — delete the currently viewed page
   useEffect(() => {
     if (!handleDeleteCurrentPage) return;
@@ -465,4 +503,45 @@ export function useKeyboardShortcuts({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return canvasContainerRef;
+}
+
+/** The focused field, input, or inline editor, if any. */
+function focusedTypingTarget(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const el = document.activeElement;
+  return el && isTypingTarget(el) ? (el as HTMLElement) : null;
+}
+
+/** Edit > Select All inside a field selects the field's text. Returns whether it did. */
+function selectAllInFocusedField(): boolean {
+  const el = focusedTypingTarget();
+  if (!el) return false;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    el.select();
+  } else {
+    document.execCommand('selectAll');
+  }
+  return true;
+}
+
+/** Edit > Copy inside a field copies the field's selected text. Returns whether it did. */
+function copyFromFocusedField(): boolean {
+  const el = focusedTypingTarget();
+  if (!el) return false;
+  if (document.execCommand('copy')) return true;
+  let text = '';
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    text = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
+  } else {
+    text = window.getSelection()?.toString() ?? '';
+  }
+  if (text) void navigator.clipboard.writeText(text);
+  return true;
+}
+
+/** Copy the ordinary DOM selection, as ⌘C does without Select All. */
+function copyDomSelection(): void {
+  const sel = window.getSelection()?.toString();
+  if (!sel) return;
+  void navigator.clipboard.writeText(sel);
 }

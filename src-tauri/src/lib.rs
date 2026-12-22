@@ -31,6 +31,7 @@ mod recovery;
 #[cfg(test)]
 mod pdfa_export_guard;
 mod sdk_facade;
+mod sdk_version;
 // The guard's callers are the interactive XFA commit (`xfa-interactive`) and the
 // AcroForm recalculation: the pinned engine revision has neither, so a default
 // build has the module and no caller yet.
@@ -3585,6 +3586,11 @@ fn quit_item(
     builder.build(handle).map_err(|e| e.to_string())
 }
 
+/// Menu id of Edit > Copy; the webview copies (useKeyboardShortcuts.ts).
+const EDIT_COPY_MENU_ID: &str = "edit_copy";
+/// Menu id of Edit > Select All; the webview selects every page.
+const EDIT_SELECT_ALL_MENU_ID: &str = "edit_select_all";
+
 fn is_quit_menu_id(id: &str) -> bool {
     id == "app_quit" || id == "file_quit"
 }
@@ -3649,9 +3655,18 @@ fn build_menu(handle: &tauri::AppHandle) -> Result<Menu<tauri::Wry>, String> {
                 .map_err(|e| e.to_string())?,
             &PredefinedMenuItem::separator(handle).map_err(|e| e.to_string())?,
             &PredefinedMenuItem::cut(handle, Some("Cut")).map_err(|e| e.to_string())?,
-            &PredefinedMenuItem::copy(handle, Some("Copy")).map_err(|e| e.to_string())?,
+            // Copy and Select All are our own items, not PredefinedMenuItems:
+            // those act on the DOM selection, which only holds the mounted
+            // text layers. As `menu-event` they reach useKeyboardShortcuts,
+            // which selects and copies every page (#4295, slice S9).
+            &MenuItemBuilder::with_id(EDIT_COPY_MENU_ID, "Copy")
+                .accelerator("CmdOrCtrl+C")
+                .build(handle)
+                .map_err(|e| e.to_string())?,
             &PredefinedMenuItem::paste(handle, Some("Paste")).map_err(|e| e.to_string())?,
-            &PredefinedMenuItem::select_all(handle, Some("Select All"))
+            &MenuItemBuilder::with_id(EDIT_SELECT_ALL_MENU_ID, "Select All")
+                .accelerator("CmdOrCtrl+A")
+                .build(handle)
                 .map_err(|e| e.to_string())?,
         ])
         .build()
@@ -4010,6 +4025,7 @@ pub fn run() {
         })
         .manage(PendingOpen(Mutex::new(cli_pending)))
         .invoke_handler(tauri::generate_handler![
+            sdk_version::get_sdk_version,
             frontend_ready,
             frontend_heartbeat,
             frontend_log,
