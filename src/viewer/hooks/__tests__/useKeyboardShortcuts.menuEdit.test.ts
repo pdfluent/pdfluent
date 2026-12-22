@@ -28,6 +28,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 }));
 
 import { useKeyboardShortcuts } from '../useKeyboardShortcuts';
+import { endWholeDocumentSelection } from '../../text/wholeDocumentSelection';
 
 function useMountedShortcuts(copyDocumentText: () => Promise<void>) {
   const noop = () => undefined;
@@ -75,6 +76,9 @@ describe('S9 native Edit menu: Select All and Copy reach the whole document', ()
   let win: FakeWindow;
   beforeEach(() => {
     menu.handlers.length = 0;
+    // The Select All state is module-level (wholeDocumentSelection.ts, S10)
+    // and the hook harness runs no effect cleanup: start every case without it.
+    endWholeDocumentSelection();
     win = installFakeWindow();
   });
 
