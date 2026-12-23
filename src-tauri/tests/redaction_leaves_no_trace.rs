@@ -354,12 +354,14 @@ fn pdf_with_form(page_content: &str, form_content: &str) -> Vec<u8> {
     out
 }
 
-/// The search redaction finds text in the page's own content. Text drawn
-/// through a Form XObject is extracted but not found, so the engine reports
-/// no match and leaves it. The redaction must then refuse and change nothing,
-/// never report success while the term is still in the page text.
+/// Text drawn through a Form XObject. Up to SDK 1.6 the search redaction only
+/// looked at the page's own content, left this text in place, and the editor
+/// refused (`redaction-incomplete`). From SDK 1.7 the engine also removes the
+/// operator inside the Form XObject. Whatever the engine does, success may
+/// only be reported when the term is gone from the page text; the fail-closed
+/// check in `redact_search` refuses otherwise.
 #[test]
-fn search_redaction_refuses_when_the_term_survives_in_a_form_xobject() {
+fn search_redaction_removes_the_term_from_a_form_xobject() {
     let path = scratch("form-xobject.pdf");
     fs::write(
         &path,
@@ -371,10 +373,11 @@ fn search_redaction_refuses_when_the_term_survives_in_a_form_xobject() {
     assert!(before.contains("Confidential"), "the fixture must show the term: {before:?}");
     assert!(!doc.modified);
 
-    let err = doc.redact_search("Confidential").expect_err("the term survives, so it must refuse");
-    assert!(err.starts_with("redaction-incomplete"), "{err}");
-    assert!(!doc.modified, "a refused redaction must leave the document unmodified");
-    assert_eq!(page_text(&doc), before, "a refused redaction must change nothing");
+    let report = doc.redact_search("Confidential").expect("SDK 1.7 removes text in a Form XObject");
+    assert!(report.operations_removed >= 1, "{report:?}");
+    assert!(doc.modified, "a redaction that worked marks the document modified");
+    let after = page_text(&doc);
+    assert!(!after.contains("Confidential"), "the term must be gone: {after:?}");
 }
 
 /// The same check must not refuse a redaction that worked.
