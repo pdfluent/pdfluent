@@ -352,6 +352,44 @@ Cmd+C and Edit > Copy inside a form field: with the custom item, copying in a
 field goes through `document.execCommand('copy')` with a clipboard fallback
 instead of the native `copy:` action.
 
+### 1.7.0 prep against the local release tree (2026-12-23)
+
+Branch `claude/editor-170-prep-local`: the integration branch with s15 (and
+s14), s2, s6, s7, s8 and s9 merged, then a **temporary** path pin
+("chore(deps): TEMP local engine path for 1.7.0 prep") on the local 1.7.0
+release tree, engine branch `claude/rel170-master-into-train` at
+`3088e22f1`. Engine crate versions move, among others: `pdfluent-forms`
+2.0.2 to 2.1.0, `pdfluent-sign` 2.0.1 to 2.1.0, `pdfluent-extract` 1.6.0 to
+1.7.0, `xfa-layout-engine` 2.0.3 to 2.2.0, `pdfluent-lopdf` 0.39.9 to 0.39.11.
+Run on A8 (WSL Ubuntu 24.04, Node 26).
+
+Merge note: S9 kept the Select All state in a ref of its own, while S10
+moved it to `wholeDocumentSelection.ts`. The native Edit menu now uses the
+S10 module, so the menu and the keys share one state.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run build` | pass |
+| `npx vitest run` | 8,957 pass, 92 fail (9,051 total). The CI, remote and release-report tests that the public tree cannot satisfy fail as before; on top of them `tests/viewer-v3-workflow-regressions.test.ts` (pin regex) and `tests/sdk-pin-guard.test.ts` fail on purpose on the temporary path pin. |
+| e2e, all specs (`npx playwright test`, local Chromium) | 100 pass, 19 skipped, 0 fail |
+| `cargo clippy --all-targets -- -D warnings` | pass, no API breakage at compile time |
+| `cargo test --no-fail-fast`, with the five public fixtures copied into `tests/golden/` (not committed) | 504 pass, 10 fail: the same 10 as on the integration branch. 9 need `baseline.tsv`, `pdfa-baseline.tsv`, `MANIFEST.json` or the full corpus. 1 is S1. |
+
+Behaviour change in 1.7: **search redaction now removes text drawn
+through a Form XObject.** Up to now the engine left it, and the editor
+refused with `redaction-incomplete`; the test now expects success with the
+term gone from the page text (the fail-closed check is unchanged).
+
+**S1 is still open in the 1.7.0 tree:** `xfa_fill_persists_on_a_second_unsigned_xfa_form`
+fails on `xfa-bda32eb1_pdf_0008.pdf` at `3088e22f1`. Do not release until
+the tagged SDK fixes it.
+
+After the tag: replace every `path = "/home/jasper/dev/builds/rel170/..."`
+with `git = "https://github.com/pdfluent/engine", rev = "<v1.7.0 sha>"` (a
+`rev`, as the pin regex expects), drop the TEMP and TODO comment blocks,
+`cargo update -p pdf-engine`, move `XFA_SDK_REV` in both workflows, then the
+goldens on the private corpus.
+
 ## 3. Remaining work as independent slices
 
 The slices are file-disjoint unless a note says otherwise, so they can run as
