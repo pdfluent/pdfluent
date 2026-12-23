@@ -1270,7 +1270,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users 0.5.2",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1330,11 +1330,10 @@ dependencies = [
 
 [[package]]
 name = "docx-extract"
-version = "1.1.2"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.2.0"
 dependencies = [
  "pdf-engine",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.18",
  "zip 9.0.5",
 ]
@@ -1510,11 +1509,10 @@ dependencies = [
 
 [[package]]
 name = "epub-extract"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdf-engine",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.18",
  "zip 9.0.5",
 ]
@@ -1563,7 +1561,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1831,8 +1829,7 @@ dependencies = [
 
 [[package]]
 name = "format-extract"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "encoding_rs",
  "image",
@@ -1846,8 +1843,7 @@ dependencies = [
 
 [[package]]
 name = "formcalc-interpreter"
-version = "1.1.3"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.3.0"
 dependencies = [
  "thiserror 2.0.18",
  "xfa-dom-resolver",
@@ -2792,7 +2788,7 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3114,8 +3110,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
 name = "mail-office-input"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "cfb",
  "mailparse",
@@ -3139,8 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "markup-extract"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "html5ever",
  "pdf-engine",
@@ -3308,7 +3302,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "thiserror 2.0.18",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3882,7 +3876,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967"
 dependencies = [
  "libc",
- "windows-sys 0.45.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4030,8 +4024,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-annot"
-version = "2.0.1"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "2.1.0"
 dependencies = [
  "pdf-syntax",
  "pdfluent-lopdf",
@@ -4040,8 +4033,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-compliance"
-version = "2.0.1"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "2.1.0"
 dependencies = [
  "flate2",
  "pdf-syntax",
@@ -4052,21 +4044,19 @@ dependencies = [
 
 [[package]]
 name = "pdf-docx"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "log",
  "pdfluent-extract",
  "pdfluent-lopdf",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.18",
  "zip 9.0.5",
 ]
 
 [[package]]
 name = "pdf-engine"
-version = "2.1.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "3.1.0"
 dependencies = [
  "base64 0.22.1",
  "formcalc-interpreter",
@@ -4089,8 +4079,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-font"
-version = "1.0.0-beta.7"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.0.0-beta.9"
 dependencies = [
  "bitflags 2.13.1",
  "brotli",
@@ -4107,8 +4096,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-interpret"
-version = "0.7.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.7.2"
 dependencies = [
  "bitflags 2.13.1",
  "kurbo 0.13.1",
@@ -4123,13 +4111,12 @@ dependencies = [
 
 [[package]]
 name = "pdf-invoice"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "chrono",
  "flate2",
  "pdfluent-lopdf",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "roxmltree",
  "serde",
  "serde_json",
@@ -4138,8 +4125,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-manip"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "flate2",
  "image",
@@ -4163,8 +4149,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-ocr"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdf-substitute-fonts",
  "pdfluent-lopdf",
@@ -4176,33 +4161,31 @@ dependencies = [
 
 [[package]]
 name = "pdf-pptx"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdfluent-extract",
  "pdfluent-lopdf",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.18",
  "zip 9.0.5",
 ]
 
 [[package]]
 name = "pdf-redact"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "flate2",
  "pdf-manip",
  "pdfluent-extract",
  "pdfluent-lopdf",
  "regex",
+ "roxmltree",
  "thiserror 2.0.18",
 ]
 
 [[package]]
 name = "pdf-render"
-version = "2.0.1"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "2.1.0"
 dependencies = [
  "bytemuck",
  "fast_image_resize",
@@ -4215,26 +4198,22 @@ dependencies = [
 
 [[package]]
 name = "pdf-render-types"
-version = "1.1.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.3.0"
 dependencies = [
  "phf",
 ]
 
 [[package]]
 name = "pdf-standard-fonts"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 
 [[package]]
 name = "pdf-substitute-fonts"
-version = "1.1.1"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.2.0"
 
 [[package]]
 name = "pdf-syntax"
-version = "0.7.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.7.2"
 dependencies = [
  "aes 0.8.4",
  "flate2",
@@ -4251,8 +4230,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-text-format"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdf-manip",
  "pdfluent-lopdf",
@@ -4261,8 +4239,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-xfa"
-version = "2.0.3"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "3.0.0"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -4285,8 +4262,7 @@ dependencies = [
 
 [[package]]
 name = "pdf-xlsx"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdfluent-extract",
  "pdfluent-lopdf",
@@ -4296,8 +4272,7 @@ dependencies = [
 
 [[package]]
 name = "pdfluent"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "base64 0.22.1",
  "docx-extract",
@@ -4326,6 +4301,7 @@ dependencies = [
  "pdfluent-sign",
  "png 0.17.16",
  "pptx-extract",
+ "roxmltree",
  "serde_json",
  "xlsx-extract",
  "zip 9.0.5",
@@ -4333,13 +4309,11 @@ dependencies = [
 
 [[package]]
 name = "pdfluent-ccitt"
-version = "0.3.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.3.1"
 
 [[package]]
 name = "pdfluent-cff"
-version = "0.2.3"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.2.4"
 
 [[package]]
 name = "pdfluent-desktop"
@@ -4392,8 +4366,7 @@ dependencies = [
 
 [[package]]
 name = "pdfluent-extract"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "flate2",
  "image",
@@ -4404,8 +4377,7 @@ dependencies = [
 
 [[package]]
 name = "pdfluent-forms"
-version = "2.0.2"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "2.1.0"
 dependencies = [
  "pdf-syntax",
  "pdfluent-lopdf",
@@ -4415,16 +4387,14 @@ dependencies = [
 
 [[package]]
 name = "pdfluent-jbig2"
-version = "0.3.1"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.3.3"
 dependencies = [
  "pdfluent-ccitt",
 ]
 
 [[package]]
 name = "pdfluent-jpeg2000"
-version = "0.4.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.4.2"
 dependencies = [
  "fearless_simd 0.6.0",
  "image",
@@ -4433,8 +4403,7 @@ dependencies = [
 
 [[package]]
 name = "pdfluent-lopdf"
-version = "0.39.9"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "0.39.11"
 dependencies = [
  "aes 0.9.3",
  "bitflags 2.13.1",
@@ -4482,8 +4451,7 @@ dependencies = [
 
 [[package]]
 name = "pdfluent-sign"
-version = "2.0.1"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "2.1.0"
 dependencies = [
  "aes 0.8.4",
  "cbc 0.1.2",
@@ -4715,11 +4683,10 @@ checksum = "439ee305def115ba05938db6eb1644ff94165c5ab5e9420d1c1bcedbba909391"
 
 [[package]]
 name = "pptx-extract"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdf-engine",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.18",
  "zip 9.0.5",
 ]
@@ -4887,21 +4854,21 @@ checksum = "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3"
 
 [[package]]
 name = "quick-xml"
-version = "0.37.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "331e97a1af0bf59823e6eadffe373d7b27f485be8748f71471c662c1f269b7fb"
-dependencies = [
- "memchr",
- "serde",
-]
-
-[[package]]
-name = "quick-xml"
 version = "0.39.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdcc8dd4e2f670d309a5f0e83fe36dfdc05af317008fea29144da1a2ac858e5e"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.42.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
+ "memchr",
+ "serde",
 ]
 
 [[package]]
@@ -5386,7 +5353,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5891,7 +5858,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a766e1110788c36f4fa1c2b71b387a7815aa65f88ce0229841826633d93723e"
 dependencies = [
  "libc",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6556,7 +6523,7 @@ dependencies = [
  "getrandom 0.4.2",
  "once_cell",
  "rustix",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6972,7 +6939,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "thiserror 2.0.18",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7013,7 +6980,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7583,7 +7550,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -8245,8 +8212,7 @@ dependencies = [
 
 [[package]]
 name = "xfa-dom-resolver"
-version = "1.1.3"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.3.0"
 dependencies = [
  "roxmltree",
  "thiserror 2.0.18",
@@ -8254,8 +8220,7 @@ dependencies = [
 
 [[package]]
 name = "xfa-js-sandboxed"
-version = "1.2.4"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.4.0"
 dependencies = [
  "chrono",
  "thiserror 2.0.18",
@@ -8264,8 +8229,7 @@ dependencies = [
 
 [[package]]
 name = "xfa-json"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "indexmap 2.14.0",
  "serde",
@@ -8275,8 +8239,7 @@ dependencies = [
 
 [[package]]
 name = "xfa-layout-engine"
-version = "2.0.3"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "2.2.0"
 dependencies = [
  "formcalc-interpreter",
  "log",
@@ -8286,11 +8249,10 @@ dependencies = [
 
 [[package]]
 name = "xlsx-extract"
-version = "1.6.0"
-source = "git+https://github.com/pdfluent/engine?rev=78a52493fd1736acc84ff151b2e7886f5f5bc433#78a52493fd1736acc84ff151b2e7886f5f5bc433"
+version = "1.7.0"
 dependencies = [
  "pdf-engine",
- "quick-xml 0.37.5",
+ "quick-xml 0.42.0",
  "thiserror 2.0.18",
  "zip 9.0.5",
 ]

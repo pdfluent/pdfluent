@@ -42,6 +42,15 @@ regex = "1"
 # Isolated crate so this main crate keeps `#![forbid(unsafe_code)]`.
 pdfluent-macos-secure = { path = "crates/macos-secure" }
 
+# TEMP (1.7.0 prep, local only): every engine crate below is a path
+# dependency on the local 1.7.0 release tree at /home/jasper/dev/builds/rel170
+# (engine branch claude/rel170-master-into-train, 3088e22f1 or later), so the
+# editor can be checked against 1.7.0 before the tag exists. This does NOT
+# build anywhere else and tests/sdk-pin-guard.test.ts fails on it on purpose.
+# Replace every `path = "/home/jasper/dev/builds/rel170/..."` with
+# `git = "https://github.com/pdfluent/engine", tag = "v1.7.0"` (or the tag
+# sha) as soon as v1.7.0 is tagged, then `cargo update -p pdf-engine`.
+#
 # PDFluent SDK (engine) — every crate at one pinned revision.
 #
 # TODO switch to the v1.7.0 tag when SDK 1.7.0 ships. The revision below is
@@ -71,24 +80,24 @@ pdfluent-macos-secure = { path = "crates/macos-secure" }
 # `.github/actions/sdk-pin/action.yml`), so a commit that only GitHub has builds here and nowhere
 # else. Engine master is fast-forward only, so the mirror catches up on its
 # own; a tag pipeline cut before it does will fail on the fetch.
-pdf-engine = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["xfa", "serde"] }
+pdf-engine = { path = "/home/jasper/dev/builds/rel170/crates/pdf-engine", features = ["xfa", "serde"] }
 # `calculate` (AcroForm calculations, journey J-57) exists from engine commit
 # a91761938 (feat/next-acroform-calc). The pin below must be at or past it before
 # this builds; Cargo.lock follows the bump.
-pdf-forms = { package = "pdfluent-forms", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["calculate"] }
-pdf-annot = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["write"] }
-pdf-sign = { package = "pdfluent-sign", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-manip = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", features = ["image-insert", "font-subset", "pdfa-convert"] }
-pdf-text-format = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-compliance = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-extract = { package = "pdfluent-extract", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-redact = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-docx = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-xlsx = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-pptx = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-invoice = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-lopdf = { package = "pdfluent-lopdf", git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
-pdf-syntax = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdf-forms = { package = "pdfluent-forms", path = "/home/jasper/dev/builds/rel170/crates/pdf-forms", features = ["calculate"] }
+pdf-annot = { path = "/home/jasper/dev/builds/rel170/crates/pdf-annot", features = ["write"] }
+pdf-sign = { package = "pdfluent-sign", path = "/home/jasper/dev/builds/rel170/crates/pdf-sign" }
+pdf-manip = { path = "/home/jasper/dev/builds/rel170/crates/pdf-manip", features = ["image-insert", "font-subset", "pdfa-convert"] }
+pdf-text-format = { path = "/home/jasper/dev/builds/rel170/crates/pdf-text-format" }
+pdf-compliance = { path = "/home/jasper/dev/builds/rel170/crates/pdf-compliance" }
+pdf-extract = { package = "pdfluent-extract", path = "/home/jasper/dev/builds/rel170/crates/pdf-extract" }
+pdf-redact = { path = "/home/jasper/dev/builds/rel170/crates/pdf-redact" }
+pdf-docx = { path = "/home/jasper/dev/builds/rel170/crates/pdf-docx" }
+pdf-xlsx = { path = "/home/jasper/dev/builds/rel170/crates/pdf-xlsx" }
+pdf-pptx = { path = "/home/jasper/dev/builds/rel170/crates/pdf-pptx" }
+pdf-invoice = { path = "/home/jasper/dev/builds/rel170/crates/pdf-invoice" }
+lopdf = { package = "pdfluent-lopdf", path = "/home/jasper/dev/builds/rel170/crates/lopdf" }
+pdf-syntax = { path = "/home/jasper/dev/builds/rel170/crates/pdf-syntax" }
 
 # The personal-data model (feature `pii-model`): GLiNER on ONNX Runtime, loaded
 # from the opt-in component, never linked statically. `ort` is the same exact
@@ -102,12 +111,12 @@ ort = { version = "=2.0.0-rc.12", optional = true, default-features = false, fea
 tokenizers = { version = "0.22", optional = true, default-features = false, features = ["unstable_wasm"] }
 
 # PDFluent public SDK facade (Phase 2 migration boundary)
-pdfluent = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433" }
+pdfluent = { path = "/home/jasper/dev/builds/rel170/crates/pdfluent" }
 # OCR text layer (`make_searchable`) and the Tesseract TSV parser. Default
 # features off and `tesseract-cli` only: plain Rust, no OCR library linked.
 # Tesseract itself is a separate signed executable that ships inside the app
 # bundle in every build (src/ocr_component.rs); nothing is downloaded.
-pdf-ocr = { git = "https://github.com/pdfluent/engine", rev = "78a52493fd1736acc84ff151b2e7886f5f5bc433", default-features = false, features = ["tesseract-cli"] }
+pdf-ocr = { path = "/home/jasper/dev/builds/rel170/crates/pdf-ocr", default-features = false, features = ["tesseract-cli"] }
 
 # Hashing the bundled OCR component against its manifest. Already in the tree
 # (the engine).
