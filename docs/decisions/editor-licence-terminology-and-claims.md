@@ -13,11 +13,11 @@ Closes pdfluent/pdfluent-internal#225.
 | # | Decision | Settled |
 |---|---|---|
 | 1 | The editor is free for everyone, including commercial and business use. | 2026-07-11 |
-| 2 | It is proprietary, source-available software under the EULA in `LICENSE.md`. Never "open source". | 2026-08-18 |
+| 2 | It is MIT licensed (`LICENSE`). Replaces the earlier source-available EULA. | 2026-12-31 |
 | 3 | The legal entity is Innovation Trigger B.V. | 2026-08-18 |
 | 4 | There is no licence key, no trial, no tier and no paywall. Monetisation runs through the separately licensed SDK. | 2026-07-11 |
 | 5 | The editor carries a public-beta label. | 2026-09-06 |
-| 6 | The SDK is a different product: AGPLv3 or a commercial licence. Its terms never describe the editor. | 2026-08-25 |
+| 6 | The SDK is a different product, MIT licensed from 1.6.0. | 2026-12-31 |
 
 ## Where each one is enforced
 

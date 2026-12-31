@@ -11,14 +11,14 @@
 <p align="center">
   <a href="https://pdfluent.com/download"><img src="https://img.shields.io/badge/download-macOS%20and%20Windows-111111" alt="Download for macOS and Windows"/></a>
   <a href="https://apps.microsoft.com/detail/xpdbxj6xrlfqk2"><img src="https://img.shields.io/badge/Microsoft%20Store-get%20it-111111" alt="Get PDFluent from the Microsoft Store"/></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/licence-source--available-111111" alt="Source-available licence"/></a>
-  <a href="https://pdfluent.com/sdk"><img src="https://img.shields.io/badge/SDK-AGPL--3.0%20%7C%20Commercial-111111" alt="SDK: AGPL-3.0 or commercial"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-111111" alt="Licence: MIT"/></a>
+  <a href="https://pdfluent.com/sdk"><img src="https://img.shields.io/badge/SDK-MIT-111111" alt="SDK: MIT"/></a>
 </p>
 
 <p align="center">
   <a href="https://pdfluent.com/download"><b>Download for macOS and Windows</b></a> ·
   <a href="https://apps.microsoft.com/detail/xpdbxj6xrlfqk2">Microsoft Store</a> ·
-  <a href="LICENSE.md">Source-available license</a> ·
+  <a href="LICENSE">MIT licence</a> ·
   <a href="#built-on-the-pdfluent-sdk">PDFluent SDK</a>
 </p>
 
@@ -26,7 +26,7 @@
   <img src="docs/media/store-1-edit-1440x900.png" alt="PDFluent: the free, private PDF editor. Completely free, private, built with Rust, no account." width="860"/>
 </p>
 
-PDFluent is a free, source-available PDF editor for macOS and Windows. It edits, converts, redacts, and signs PDFs entirely on your device, with no account, no upload, and no subscription.
+PDFluent is a free, MIT licensed PDF editor for macOS and Windows. It edits, converts, redacts, and signs PDFs entirely on your device, with no account, no upload, and no subscription.
 
 ---
 
@@ -78,7 +78,7 @@ A longer, regularly updated comparison lives at [pdfluent.com/vs-adobe-acrobat](
 
 ## Built on the PDFluent SDK
 
-The editor's PDF engine, the [PDFluent SDK](https://pdfluent.com/sdk), is a separate product with bindings for six languages. It is dual-licensed: AGPL-3.0, or a commercial licence if the copyleft does not work for you. If you're building your own PDF tooling rather than using the editor, the SDK is what you want:
+The editor's PDF engine, the [PDFluent SDK](https://pdfluent.com/sdk), is a separate product with bindings for six languages. It is MIT licensed from 1.6.0, with no licence key. If you're building your own PDF tooling rather than using the editor, the SDK is what you want:
 
 | Language | Package | Install |
 |---|---|---|
@@ -89,7 +89,7 @@ The editor's PDF engine, the [PDFluent SDK](https://pdfluent.com/sdk), is a sepa
 | .NET | [`pdfluent`](https://www.nuget.org/packages/pdfluent) on NuGet | `dotnet add package pdfluent` |
 | Java | [`com.pdfluent:pdfluent`](https://central.sonatype.com/artifact/com.pdfluent/pdfluent) on Maven Central | see Maven Central for the dependency snippet |
 
-Full SDK documentation: [pdfluent.com/docs](https://pdfluent.com/docs). SDK licensing and pricing: [pdfluent.com/sdk/pricing](https://pdfluent.com/sdk/pricing). SDK source: [github.com/pdfluent/pdfluent-sdk](https://github.com/pdfluent/pdfluent-sdk).
+Full SDK documentation: [pdfluent.com/docs](https://pdfluent.com/docs). SDK source: [github.com/pdfluent/pdfluent-sdk](https://github.com/pdfluent/pdfluent-sdk).
 
 The editor itself doesn't need any of this. It ships with the engine built in and never checks a license.
 
@@ -114,7 +114,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up a dev environment, code
 Yes, for the desktop editor, including commercial and business use. No license key, no trial period, no feature gates.
 
 **Is it open source?**
-It's source-available, not open source in the OSI sense. The code here is public under the license in [LICENSE.md](LICENSE.md), which lets you read, build, and modify the editor but doesn't grant a right to extract or redistribute the embedded PDF engine outside the app. The [PDFluent SDK](https://pdfluent.com/sdk) is a different product with its own licence: AGPL-3.0, or a commercial licence at your option.
+Yes. The editor is MIT licensed, see [LICENSE](LICENSE). The [PDFluent SDK](https://pdfluent.com/sdk) is a separate product, MIT licensed from 1.6.0.
 
 **Does anything leave my device?**
 No, by default. PDFluent doesn't upload your documents anywhere. Optional diagnostics are opt-in.
@@ -141,9 +141,7 @@ See the table above, or the longer writeup at [pdfluent.com/vs-adobe-acrobat](ht
 
 ## License
 
-PDFluent is source-available, proprietary software, free to use including for commercial and business use. It isn't open source: extracting or embedding its components outside the application requires a separate license.
-
-Full End-User License Agreement in [LICENSE.md](LICENSE.md) (summary in [LICENSE](LICENSE)), also at [pdfluent.com/license](https://pdfluent.com/license). SDK licensing at [pdfluent.com/sdk/pricing](https://pdfluent.com/sdk/pricing).
+PDFluent is MIT licensed, see [LICENSE](LICENSE). The PDFluent SDK is MIT licensed from 1.6.0: [pdfluent.com](https://pdfluent.com), [SDK documentation](https://pdfluent.com/docs).
 
 Third-party open-source components bundled with PDFluent remain under their own licenses; see [THIRD_PARTY.md](THIRD_PARTY.md) and [THIRD_PARTY_ATTRIBUTIONS.md](THIRD_PARTY_ATTRIBUTIONS.md) (also in-app under Help → Open Source Notices).
 

@@ -71,10 +71,7 @@ is not recorded — and on an entry whose gap has since been closed.
   ```
   // Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
   //
-  // This software is proprietary. The PDFluent application is free to use,
-  // including for commercial purposes. Redistribution, or extraction or reuse
-  // of its components (including the embedded PDF engine), requires a licence.
-  // See https://pdfluent.com/license for terms.
+  // Licensed under the MIT licence. See the LICENSE file in this repository.
   ```
 
 ## Reporting bugs
@@ -93,7 +90,6 @@ If you are new to the codebase, start with issues labeled **good first issue**.
 
 ## License
 
-PDFluent is source-available, proprietary software, not an open-source project.
-See [LICENSE.md](LICENSE.md) for the End-User License Agreement. Contributions
+PDFluent is MIT licensed. See [LICENSE](LICENSE). Contributions
 are accepted only under a separate written agreement. Contact
 license@pdfluent.com before submitting a contribution.
