@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-PDFluent-Proprietary
+# SPDX-License-Identifier: MIT
 
 # Compliance
 

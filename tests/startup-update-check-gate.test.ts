@@ -1,9 +1,6 @@
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 
 // The automatic update check must be switchable off, because LICENSE.md §4
 // says it is. This test asserts BOTH directions: nothing is scheduled when the

@@ -1,10 +1,7 @@
 #!/usr/bin/env node
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 
 // S5, the driving half (#471): start the ui-walk build on a copy of the golden
 // document, let its in-page walker (src/viewer/uiWalk) cover the register, and

@@ -1,11 +1,8 @@
 #![forbid(unsafe_code)]
 
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 
 mod annot_write;
 mod atomic_file;
@@ -1110,7 +1107,7 @@ fn command_available(binary: &str) -> bool {
 }
 
 /// Open the bundled open-source notices (third-party licenses/attributions) in
-/// the OS default viewer. These are SEPARATE from the proprietary EULA — the
+/// the OS default viewer. These are SEPARATE from the editor licence — the
 /// "Open Source Notices" menu item must never route to the commercial license
 /// page. Falls back to the website when the bundled files are absent (e.g. a
 /// dev run that did not package resources).
@@ -3528,7 +3525,7 @@ fn handle_menu_event(app: &tauri::AppHandle, id: &str) {
     if id == "help_open_website" {
         let _ = telemetry::open_external_url(WEBSITE_URL.to_string());
     } else if id == "help_open_license" {
-        // Proprietary EULA / commercial terms.
+        // Editor licence page.
         let _ = telemetry::open_external_url(LICENSE_URL.to_string());
     } else if id == "help_open_notices" {
         // Third-party open-source notices — never the EULA page.

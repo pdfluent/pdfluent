@@ -1,5 +1,5 @@
 <!--
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 See https://pdfluent.com/license for terms.
 -->
 

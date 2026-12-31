@@ -1,5 +1,5 @@
 <!--
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 See https://pdfluent.com/license for terms.
 
 Customer-facing copy for the Mac App Store, editor 1.1.2. The field texts below

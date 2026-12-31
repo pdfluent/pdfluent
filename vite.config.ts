@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-PDFluent-Proprietary
+// SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Innovation Trigger B.V.
 
 import { defineConfig } from "vite";

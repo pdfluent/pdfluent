@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 # Builds a numbered contact sheet from the six final 1920x1080 screenshots.
 # Usage: python3 make-contact-sheet.py <final_dir> <out_png>
 import sys, os

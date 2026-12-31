@@ -1,10 +1,7 @@
 #!/usr/bin/env node
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 //
 // publish-artifact.mjs — the single, channel-independent way to publish a
 // desktop editor build to Cloudflare R2 and keep the public release manifest

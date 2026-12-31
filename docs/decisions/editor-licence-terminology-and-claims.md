@@ -1,5 +1,5 @@
 <!--
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 See https://pdfluent.com/license for terms.
 -->
 
@@ -13,11 +13,11 @@ Closes pdfluent/pdfluent-internal#225.
 | # | Decision | Settled |
 |---|---|---|
 | 1 | The editor is free for everyone, including commercial and business use. | 2026-07-11 |
-| 2 | It is proprietary, source-available software under the EULA in `LICENSE.md`. Never "open source". | 2026-08-18 |
+| 2 | It is MIT licensed (`LICENSE`). Replaces the earlier source-available EULA. | 2026-12-31 |
 | 3 | The legal entity is Innovation Trigger B.V. | 2026-08-18 |
 | 4 | There is no licence key, no trial, no tier and no paywall. Monetisation runs through the separately licensed SDK. | 2026-07-11 |
 | 5 | The editor carries a public-beta label. | 2026-09-06 |
-| 6 | The SDK is a different product: AGPLv3 or a commercial licence. Its terms never describe the editor. | 2026-08-25 |
+| 6 | The SDK is a different product, MIT licensed from 1.6.0. | 2026-12-31 |
 
 ## Where each one is enforced
 
@@ -52,12 +52,6 @@ published text; it lives here so a review can check it.
 | The application itself | No licence-model vocabulary on screen | B24 |
 
 ## What is deliberately not written
-
-**The §3 split between application and engine.** §3 forbids extracting "any
-Component of the Application — including the embedded PDF engine". Splitting
-that sentence so the engine is carved out would put a promise in the EULA that
-the code does not keep while the engine is proprietary. It becomes writable
-when `LICENSE` and `LICENSE-COMMERCIAL` exist on the SDK side (#220).
 
 **A status row in Settings > About.** The About panel shows the version, which
 reads `1.0.0-beta.21`. Adding a separate "Public beta" row means a new key in

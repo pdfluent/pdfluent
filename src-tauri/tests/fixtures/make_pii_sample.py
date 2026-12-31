@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 #
-# This software is proprietary. The PDFluent application is free to use,
-# including for commercial purposes. Redistribution, or extraction or reuse
-# of its components (including the embedded PDF engine), requires a licence.
-# See https://pdfluent.com/license for terms.
+# SPDX-License-Identifier: MIT
 """Builds pii_sample.pdf: two pages of plain Helvetica text with personal data
 (IBAN, e-mail, phone) and near-misses that must not be flagged. Every value
 is made up or taken from public documentation (the IBANs are the registry's

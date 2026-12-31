@@ -3,7 +3,7 @@ name = "pdfluent-desktop"
 version = "1.1.2"
 description = "Privacy-first desktop PDF editor powered by the XFA Rust SDK"
 authors = ["Innovation Trigger B.V."]
-license = "LicenseRef-PDFluent-Proprietary"
+license = "MIT"
 repository = "https://github.com/pdfluent/pdfluent"
 edition = "2021"
 

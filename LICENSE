@@ -1,22 +1,21 @@
-PDFluent — Proprietary Software License
+MIT License
 
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 
-PDFluent is proprietary software. Its source is published in this repository,
-which does not make it open source: no rights are granted under any open-source
-or copyleft license. It is free to install and use for any lawful purpose,
-including commercial and business use. Extracting or reusing its components
-(including the embedded PDF engine) outside the application, or operating it as
-an automated document-processing service, requires a separate license — see
-https://pdfluent.com for SDK licensing.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-The full End-User License Agreement (EULA) that governs your use of PDFluent is
-in LICENSE.md in this repository and at https://pdfluent.com/license. In case of
-any conflict, LICENSE.md controls.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-PDFluent is built on the PDFluent Rust SDK and bundles third-party open-source
-components. Those components remain under their own licenses; their notices and
-required attributions are listed in THIRD_PARTY.md and THIRD_PARTY_ATTRIBUTIONS.md
-and are surfaced in the application under Help > Open Source Notices.
-
-For licensing inquiries: license@pdfluent.com
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

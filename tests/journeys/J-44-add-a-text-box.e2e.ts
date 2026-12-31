@@ -1,9 +1,6 @@
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 // J-44: Add a text box on the page. The control exists in the Edit panel's
 // code but sits behind LOCAL_OVERLAY_CONTROLS_ENABLED and the "More tools"
 // entry for it was removed (EditorV3Shell handleMoreTool). Listed known gap
