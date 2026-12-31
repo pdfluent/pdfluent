@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Innovation Trigger B.V.
+// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
 //
 // SPDX-License-Identifier: MIT
 
