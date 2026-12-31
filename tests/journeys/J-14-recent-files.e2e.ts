@@ -1,9 +1,6 @@
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 
 // J-14: a file you opened is in Recent once the document is closed, also
 // after a restart, and clicking it opens that file again.

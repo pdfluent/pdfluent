@@ -1,9 +1,6 @@
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 
 // J-59: "Fill and flatten forms, including legacy XFA" (/pricing, /mac, /faq).
 // Open an XFA order form whose total is a script (quantity times unit price),

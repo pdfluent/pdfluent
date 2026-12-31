@@ -1,5 +1,5 @@
 <!--
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 See https://pdfluent.com/license for terms.
 -->
 
@@ -52,12 +52,6 @@ published text; it lives here so a review can check it.
 | The application itself | No licence-model vocabulary on screen | B24 |
 
 ## What is deliberately not written
-
-**The §3 split between application and engine.** §3 forbids extracting "any
-Component of the Application — including the embedded PDF engine". Splitting
-that sentence so the engine is carved out would put a promise in the EULA that
-the code does not keep while the engine is proprietary. It becomes writable
-when `LICENSE` and `LICENSE-COMMERCIAL` exist on the SDK side (#220).
 
 **A status row in Settings > About.** The About panel shows the version, which
 reads `1.0.0-beta.21`. Adding a separate "Public beta" row means a new key in

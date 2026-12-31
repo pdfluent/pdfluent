@@ -1,5 +1,5 @@
 <!--
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 See https://pdfluent.com/license for terms.
 Paste-ready Microsoft Store listing (en-US), v2 search-optimised pass of 2026-10-23.
 Copy each block into the matching Partner Center field. Only ONE language listing

@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: LicenseRef-PDFluent-Proprietary
+// SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Innovation Trigger B.V.
 //
-// Drift-guard: PDFluent Editor is proprietary software, free for everyone to
-// use — including commercial and business use (see LICENSE.md). Monetisation
-// runs entirely through the separately licensed PDFluent SDK. This test fails
+// Drift-guard: PDFluent Editor is MIT licensed, free for everyone to
+// use — including commercial and business use (see LICENSE). The PDFluent SDK
+// is MIT licensed from 1.6.0. This test fails
 // if stale claims creep back in: legacy self-license / engine claims (AGPL
 // self-licensing, "open-source PDF editor", a Pdfium/LibPDF *engine* claim,
 // "early development / not ready" status copy), OR the old paid-app-licence

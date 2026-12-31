@@ -4,7 +4,7 @@
 Download PDFluent
 
 ## Subheadline
-Fast, private PDF editing. Free for personal use.
+Fast, private PDF editing. Free for everyone, including commercial use.
 
 ## Platform Detection
 Auto-detect OS and show the primary download button for that platform.
@@ -39,7 +39,7 @@ Release notes: link to GitHub releases
 ## Key Points (below download)
 1. **100% Local** — Your PDFs never leave your device
 2. **No Account Required** — Download and start editing immediately
-3. **Free for Personal Use** — Commercial license for business use
+3. **Free and MIT licensed** — Free for everyone, including commercial use
 
 ## System Requirements
 | Platform | Minimum | Recommended |

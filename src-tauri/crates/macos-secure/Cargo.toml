@@ -1,9 +1,6 @@
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 #
-# This software is proprietary. The PDFluent application is free to use,
-# including for commercial purposes. Redistribution, or extraction or reuse
-# of its components (including the embedded PDF engine), requires a licence.
-# See https://pdfluent.com/license for terms.
+# SPDX-License-Identifier: MIT
 #
 # Isolated objc2 crate for macOS security-scoped bookmarks and PDFKit printing. Lives outside the
 # main `pdfluent-desktop` crate (which keeps `#![forbid(unsafe_code)]`) so the
@@ -20,7 +17,7 @@
 name = "pdfluent-macos-secure"
 version = "0.1.0"
 edition = "2021"
-license = "LicenseRef-PDFluent-Proprietary"
+license = "MIT"
 publish = false
 
 [dependencies]

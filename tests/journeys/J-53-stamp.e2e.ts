@@ -1,9 +1,6 @@
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 // J-53: place a stamp ("Approved", "Draft", ...). There is no stamp tool: the
 // tile in All tools is hidden because it has no handler (EditorV3Shell,
 // handleMoreTool comment). Listed known gap "stamps-missing".

@@ -1,9 +1,6 @@
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 #
-# This software is proprietary. The PDFluent application is free to use,
-# including for commercial purposes. Redistribution, or extraction or reuse
-# of its components (including the embedded PDF engine), requires a licence.
-# See https://pdfluent.com/license for terms.
+# SPDX-License-Identifier: MIT
 #
 # Tracked copy of E:\actions-runner-pdfluent-editor\hook-started.ps1 on the Windows
 # desktop (the file the runner's ACTIONS_RUNNER_HOOK_JOB_STARTED points at).

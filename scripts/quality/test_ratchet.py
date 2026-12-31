@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 #
-# This software is proprietary. The PDFluent application is free to use,
-# including for commercial purposes. Redistribution, or extraction or reuse
-# of its components (including the embedded PDF engine), requires a licence.
-# See https://pdfluent.com/license for terms.
+# SPDX-License-Identifier: MIT
 """Tests for the ratchet, run with `python3 scripts/quality/test_ratchet.py`.
 
 unittest rather than pytest: this runs on whatever python3 a CI runner has,

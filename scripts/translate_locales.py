@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 #
-# This software is proprietary. The PDFluent application is free to use,
-# including for commercial purposes. Redistribution, or extraction or reuse
-# of its components (including the embedded PDF engine), requires a licence.
-# See https://pdfluent.com/license for terms.
+# SPDX-License-Identifier: MIT
 
 """
 translate_locales.py — generate i18n locale files for PDFluent using Claude Haiku.
@@ -116,12 +113,9 @@ Return ONLY the translated JSON object. No additional text."""
 # ---------------------------------------------------------------------------
 
 INDEX_TS_TEMPLATE = """\
-// Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+// Copyright (c) 2026 Innovation Trigger B.V.
 //
-// This software is proprietary. The PDFluent application is free to use,
-// including for commercial purposes. Redistribution, or extraction or reuse
-// of its components (including the embedded PDF engine), requires a licence.
-// See https://pdfluent.com/license for terms.
+// SPDX-License-Identifier: MIT
 
 import i18n from 'i18next';
 import {{ initReactI18next }} from 'react-i18next';

@@ -1,9 +1,6 @@
-# Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+# Copyright (c) 2026 Innovation Trigger B.V.
 #
-# This software is proprietary. The PDFluent application is free to use,
-# including for commercial purposes. Redistribution, or extraction or reuse
-# of its components (including the embedded PDF engine), requires a licence.
-# See https://pdfluent.com/license for terms.
+# SPDX-License-Identifier: MIT
 #
 # Windows half of the screenshot suite: put the window of process -Pid at
 # -Width x -Height physical pixels, top left of the primary screen, and either

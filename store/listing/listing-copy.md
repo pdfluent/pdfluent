@@ -1,5 +1,5 @@
 <!--
-Copyright (c) 2026 Innovation Trigger B.V. All rights reserved.
+Copyright (c) 2026 Innovation Trigger B.V.
 See https://pdfluent.com/license for terms.
 Customer-facing copy, editor 1.1.0, v2 (search-optimised pass, 2026-10-23). Every
 sentence rests on a registered claim ID; edit a sentence only together with its

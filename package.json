@@ -1,7 +1,7 @@
 {
   "name": "pdfluent",
   "private": true,
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "version": "1.1.2",
   "type": "module",
   "scripts": {

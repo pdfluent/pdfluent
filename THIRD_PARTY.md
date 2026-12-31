@@ -159,7 +159,7 @@ Generator: `scripts/generate-third-party.mjs`
 | endi | 1.1.1 | MIT | allowed | no |
 | enumflags2 | 0.7.12 | MIT OR Apache-2.0 | allowed | no |
 | enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | allowed | no |
-| epub-extract | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| epub-extract | 1.2.0 | MIT | internal | no |
 | equator | 0.4.2 | MIT | allowed | no |
 | equator-macro | 0.4.2 | MIT | allowed | no |
 | equivalent | 1.0.2 | Apache-2.0 OR MIT | allowed | no |
@@ -192,7 +192,7 @@ Generator: `scripts/generate-third-party.mjs`
 | foreign-types-shared | 0.1.1 | MIT/Apache-2.0 | allowed | no |
 | foreign-types-shared | 0.3.1 | MIT/Apache-2.0 | allowed | no |
 | form_urlencoded | 1.2.2 | MIT OR Apache-2.0 | allowed | no |
-| formcalc-interpreter | 1.1.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| formcalc-interpreter | 1.1.0 | MIT | internal | no |
 | futures-channel | 0.3.32 | MIT OR Apache-2.0 | allowed | no |
 | futures-core | 0.3.32 | MIT OR Apache-2.0 | allowed | no |
 | futures-executor | 0.3.32 | MIT OR Apache-2.0 | allowed | no |
@@ -382,34 +382,34 @@ Generator: `scripts/generate-third-party.mjs`
 | paste | 1.0.15 | MIT OR Apache-2.0 | allowed | no |
 | pastey | 0.1.1 | MIT OR Apache-2.0 | allowed | no |
 | pathdiff | 0.2.3 | MIT/Apache-2.0 | allowed | no |
-| pdf-annot | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-compliance | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-docx | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-engine | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| pdf-annot | 1.2.0 | MIT | internal | no |
+| pdf-compliance | 1.2.0 | MIT | internal | no |
+| pdf-docx | 1.2.0 | MIT | internal | no |
+| pdf-engine | 1.2.0 | MIT | internal | no |
 | pdf-font | 1.0.0-beta.6 | Apache-2.0 OR MIT | allowed | no |
 | pdf-interpret | 0.6.1 | Apache-2.0 OR MIT | allowed | no |
-| pdf-invoice | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-manip | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-ocr | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-pptx | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-redact | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| pdf-invoice | 1.2.0 | MIT | internal | no |
+| pdf-manip | 1.2.0 | MIT | internal | no |
+| pdf-ocr | 1.2.0 | MIT | internal | no |
+| pdf-pptx | 1.2.0 | MIT | internal | no |
+| pdf-redact | 1.2.0 | MIT | internal | no |
 | pdf-render | 1.2.0 | Apache-2.0 OR MIT | allowed | no |
-| pdf-standard-fonts | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-substitute-fonts | 1.1.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| pdf-standard-fonts | 1.2.0 | MIT | internal | no |
+| pdf-substitute-fonts | 1.1.0 | MIT | internal | no |
 | pdf-syntax | 0.6.1 | Apache-2.0 OR MIT | allowed | no |
-| pdf-text-format | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-xfa | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdf-xlsx | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdfluent | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| pdf-text-format | 1.2.0 | MIT | internal | no |
+| pdf-xfa | 1.2.0 | MIT | internal | no |
+| pdf-xlsx | 1.2.0 | MIT | internal | no |
+| pdfluent | 1.2.0 | MIT | internal | no |
 | pdfluent-ccitt | 0.2.3 | Apache-2.0 OR MIT | allowed | no |
 | pdfluent-cff | 0.2.2 | MIT OR Apache-2.0 | allowed | no |
-| pdfluent-extract | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| pdfluent-forms | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| pdfluent-extract | 1.2.0 | MIT | internal | no |
+| pdfluent-forms | 1.2.0 | MIT | internal | no |
 | pdfluent-jbig2 | 0.3.0 | Apache-2.0 OR MIT | allowed | no |
 | pdfluent-jpeg2000 | 0.4.0 | Apache-2.0 OR MIT | allowed | no |
 | pdfluent-lopdf | 0.39.7 | MIT | allowed | no |
-| pdfluent-macos-secure | 0.1.0 | LicenseRef-PDFluent-Proprietary | internal | no |
-| pdfluent-sign | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| pdfluent-macos-secure | 0.1.0 | MIT | internal | no |
+| pdfluent-sign | 1.2.0 | MIT | internal | no |
 | peniko | 0.6.0 | Apache-2.0 OR MIT | allowed | no |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | allowed | no |
 | phf | 0.13.1 | MIT | allowed | no |
@@ -740,10 +740,10 @@ Generator: `scripts/generate-third-party.mjs`
 | x11 | 2.21.0 | MIT | allowed | no |
 | x11-dl | 2.21.0 | MIT | allowed | no |
 | xattr | 1.6.1 | MIT OR Apache-2.0 | allowed | no |
-| xfa-dom-resolver | 1.1.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| xfa-js-sandboxed | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| xfa-json | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
-| xfa-layout-engine | 1.2.0 | AGPL-3.0-only OR LicenseRef-PDFluent-Commercial | internal | no |
+| xfa-dom-resolver | 1.1.0 | MIT | internal | no |
+| xfa-js-sandboxed | 1.2.0 | MIT | internal | no |
+| xfa-json | 1.2.0 | MIT | internal | no |
+| xfa-layout-engine | 1.2.0 | MIT | internal | no |
 | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | allowed | no |
 | y4m | 0.8.0 | MIT | allowed | no |
 | yasna | 0.5.2 | MIT OR Apache-2.0 | allowed | no |
@@ -779,7 +779,7 @@ Generator: `scripts/generate-third-party.mjs`
 
 | Name | Version | License | Policy | Direct |
 |---|---:|---|---|---:|
-| pdfluent-desktop | 1.1.1 | LicenseRef-PDFluent-Proprietary | internal | no |
+| pdfluent-desktop | 1.1.1 | MIT | internal | no |
 
 ## npm
 
